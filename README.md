@@ -30,6 +30,15 @@ npm.cmd test
 
 Build 會再執行 TypeScript 檢查。測試以 playwright-core 啟動已安裝的 Chrome 和一次性的 Vite preview，讀取最新 dist/，測試結束會關閉測試服務。若使用 Edge，可先設定 `$env:BROWSER_CHANNEL = 'msedge'`。截圖輸出至 .local/screenshots/。若要手動瀏覽已建置版本，執行 `npm.cmd run preview`。
 
+## GitHub Pages 部署
+
+開發服務維持根路徑。正式建置和預覽使用 `/DWear/`。執行 `npm.cmd run build` 後再執行 `npm.cmd run preview`，開啟 [本機正式預覽](http://127.0.0.1:4173/DWear/)。使用 `#/today`、`#/wardrobe`、`#/journal` 連結，讓每次重新整理都讀取同一份 index.html。新增 public 素材時，React 內的路徑需加上 `import.meta.env.BASE_URL`。
+
+1. 在 [Settings → Pages](https://github.com/abin4ni/DWear/settings/pages) 將 Build and deployment 的 Source 設為 GitHub Actions。專案已有部署流程，不需另建範本。
+2. 使用 GitHub Desktop 開啟含有 package.json 的外層 DWear 專案。檢查 main 的變更，確認包含 .github/workflows/deploy.yml，並排除私人檔案。準備好公開新版時，由使用者 Commit 和 Push。
+3. main 收到 Push 後，[Deploy DWear to GitHub Pages](https://github.com/abin4ni/DWear/actions/workflows/deploy.yml) 使用 Node.js 24 執行 npm ci、型別檢查與 Vite 建置，只部署 dist/。手動重跑可在 Actions 對該流程選 Run workflow，分支選 main。
+4. 部署成功後開啟 [DWear](https://abin4ni.github.io/DWear/)，分別重新整理三個頁面並確認服裝與 Logo 顯示。
+
 ## 目錄與資料
 
 | 位置 | 用途 |
@@ -49,4 +58,4 @@ Build 會再執行 TypeScript 檢查。測試以 playwright-core 啟動已安裝
 
 [設計系統](DESIGN_SYSTEM.md) · [參考素材](COMPONENT_REFERENCES.md) · [版本紀錄](CHANGELOG.md) · [後續規劃](ROADMAP.md)
 
-僅本機驗收。由使用者以 GitHub Desktop 檢視、Commit 及 Push。
+本機開發與驗收。由使用者以 GitHub Desktop 檢視、Commit 及 Push。推送到 main 會觸發公開部署。

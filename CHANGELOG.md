@@ -1,5 +1,13 @@
 # DWear 版本紀錄
 
+## 0.1.0 · 2026-12-20 · GitHub Pages 部署設定
+
+- 本機開發維持根路徑，Vite 建置與預覽使用 /DWear/。Logo 和服裝圖片跟隨 Vite 基底路徑，保留原有雜湊路由與介面。
+- 新增 main 推送及手動觸發的 GitHub Actions 工作流程，使用 npm ci 安裝依賴，建置通過後只部署 dist/。
+- 排除巢狀空白倉庫、壓縮檔與大型工作檔。原巢狀目錄未刪除。
+- TypeScript、Vite build、七種尺寸 Chrome 驗收已通過。停用 SPA 回退後，三個頁面重新整理皆回傳 HTTP 200，14 張圖片均可解碼。另已驗證開發服務根路徑及 Random。
+- 此次僅完成本機設定與測試。尚未執行遠端工作流程或驗證公開部署結果。
+
 ## 0.1.0 · 2026-12-19 · 本機待驗收
 
 - 初始化獨立 main 工作目錄、React、TypeScript、Vite、CSS Modules 與 Git 排除清單。已確認私人倉庫並設定 origin，沒有提交或發布。

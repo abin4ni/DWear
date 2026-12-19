@@ -14,7 +14,7 @@ export const pieces: Piece[] = [
   { id: 'polo', name: 'Knit Polo', category: 'Tops', color: 'Espresso' },
   { id: 'oxford', name: 'Oxford Shirt', category: 'Tops', color: 'Blue Stripe' },
 ]
-export const photo = (id: string) => '/demo/' + id + '.webp'
+export const photo = (id: string) => import.meta.env.BASE_URL + 'demo/' + id + '.webp'
 export const tops = pieces.filter(p => p.category !== 'Bottoms')
 export const bottoms = pieces.filter(p => p.category === 'Bottoms')
 export const slots = ['top', 'bottom'] as const

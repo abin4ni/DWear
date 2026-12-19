@@ -1,5 +1,17 @@
 node_modules/
 dist/
+# Do not stage an accidental nested clone of this repository.
+/DWear/
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
+*.bak
+*.webm
+*.psd
+*.mov
 .vite/
 coverage/
 *.tsbuildinfo
@@ -51,7 +63,6 @@ backups/
 *.[aA][vV][iI][fF]
 *.heif
 *.gif
-*.mov
 *.mp4
 !public/demo/charcoal.webp
 !public/demo/chinos.webp

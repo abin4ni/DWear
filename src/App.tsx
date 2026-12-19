@@ -32,7 +32,7 @@ export function App() {
   return <>
     <header className={styles.header}>
       <a className={styles.brand} href="#/wardrobe" aria-label="DWear home">
-        <img src="/brand/dwear.png" alt="DWear" width="940" height="256"/>
+        <img src={import.meta.env.BASE_URL + 'brand/dwear.png'} alt="DWear" width="940" height="256"/>
       </a>
       <nav aria-label="Main">
         {pages.map(p => <a href={'#/' + p.toLowerCase()} key={p} aria-current={p === page ? 'page' : undefined}>{p}</a>)}

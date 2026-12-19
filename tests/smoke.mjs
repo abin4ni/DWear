@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readdir } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
@@ -16,7 +16,8 @@ const errors = []
 const output = '.local/screenshots'
 await mkdir(output, { recursive: true })
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome' })
-const server = await preview({ preview: { host: '127.0.0.1', port: 4173 } })
+// Pages only serves files. Disable Vite's SPA fallback so bad paths cannot pass.
+const server = await preview({ appType: 'mpa', preview: { host: '127.0.0.1', port: 4173 } })
 const base = server.resolvedUrls.local[0]
 console.log('Local production preview', base)
 const checkPage = async (page, name) => {
@@ -40,12 +41,16 @@ const checkPage = async (page, name) => {
   await page.screenshot({ path: output + '/' + name + '.png' })
 }
 try {
+  assert.equal(new URL(base).pathname, '/DWear/')
   for (const [device, width, height] of devices) {
     const touch = device !== 'desktop'
     const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch })
     page.setDefaultTimeout(4500)
     page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()) })
     page.on('pageerror', err => errors.push(err.message))
+    page.on('request', request => {
+      if (!request.url().startsWith(base)) errors.push('Outside Pages base: ' + request.url())
+    })
     page.on('response', r => { if (r.status() >= 400) errors.push(r.status() + ' ' + r.url()) })
     const role = (role, name) => page.getByRole(role, { name, exact: true })
     const button = name => role('button', name)
@@ -59,6 +64,27 @@ try {
     assert.equal((await page.goto(base)).status(), 200)
     await page.locator('h1').waitFor()
     await checkPage(page, device + '-wardrobe')
+    if (device === 'desktop') {
+      const assets = ['brand/dwear.png', 'brand/mark.png', ...(await readdir('public/demo')).map(file => 'demo/' + file)]
+      await page.evaluate(async paths => {
+        await Promise.all(paths.map(path => {
+          const img = new Image()
+          img.src = new URL(path, document.baseURI).href
+          return img.decode()
+        }))
+      }, assets)
+      assert.equal(await page.locator('header img').getAttribute('src'), '/DWear/brand/dwear.png')
+      assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'), '/DWear/brand/mark.png')
+      for (const name of ['Today', 'Journal', 'Wardrobe']) {
+        await nav(name)
+        const expected = base + '#/' + name.toLowerCase()
+        assert.equal(page.url(), expected)
+        assert.equal((await page.reload()).status(), 200)
+        await page.locator('nav [aria-current="page"]').filter({ hasText: name }).waitFor()
+        assert.equal(page.url(), expected)
+      }
+      console.log('PASS Pages assets:', assets.length, 'images and all three hash routes after reload')
+    }
     assert.equal(await current(), 'Harrington Jacket')
     await click('Next piece')
     assert.equal(await current(), 'Chore Jacket')
