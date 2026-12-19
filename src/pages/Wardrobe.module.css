@@ -1,0 +1,49 @@
+.caption { position: absolute; top: 79%; width: max-content; left: 50%; transform: translateX(-50%); text-align: center; }
+.caption h2 { display: inline-flex; align-items: center; gap: 14px; }
+.caption h2::before { content: ''; width: 19px; height: 2px; background: var(--accent); }
+.dots { display: flex; justify-content: center; margin-top: 4px; }
+.dots button { width: 27px; height: 40px; display: grid; place-items: center; }
+.dots button::before { content: ''; background: var(--muted); border-radius: 50%; width: 9px; height: 9px; }
+.dots button[aria-pressed=true]::before { background: var(--accent); transform: scale(1.24); }
+.dots button:hover::before { box-shadow: 0 0 0 3px #0001; }
+.tools { position: absolute; bottom: 4.7%; display: flex; align-items: center; justify-content: center; gap: clamp(16px, 2vw, 36px); width: 100%; }
+.categories {
+  display: flex; gap: 4px; padding: 6px; border-radius: var(--pill); background: var(--surface);
+  font-size: clamp(14px, 1.06vw, 18px); box-shadow: var(--raised);
+}
+.categories button { min-height: 38px; padding: 0 1.85vw; border-radius: var(--pill); transition: background .24s, color .24s; }
+.categories button:first-child { min-width: 5.7vw; }
+.categories button:hover { background: #00000009; }
+.categories button[aria-pressed=true] { background: var(--ink); color: var(--on-ink); }
+@media (pointer: coarse) {
+  .categories button { min-height: 44px; }
+}
+@media (max-width: 950px) and (orientation: portrait), (max-width: 740px) {
+  .caption { top: 76%; }
+  .tools { bottom: max(6%, env(safe-area-inset-bottom)); }
+  .categories button { padding: 0 3vw; }
+}
+@media (max-width: 600px) {
+  .tools { gap: 10px; padding: 0 12px; }
+  .categories { gap: 0; padding: 4px; flex: 1; max-width: 350px; font-size: clamp(12px, 3.45vw, 15px); }
+  .categories button { padding: 0 1vw; flex: 1 0 auto; min-width: 44px; }
+  .categories button:first-child { min-width: 44px; }
+  .dots button { width: 35px; height: 44px; }
+}
+@media (max-height: 800px) {
+  .caption { top: 77%; }
+  .dots { margin: 0; }
+  .dots button { height: 34px; }
+  .tools { bottom: 3%; }
+}
+@media (max-height: 680px) {
+  .caption { top: 75%; }
+  .dots button { height: 26px; }
+  .tools { bottom: 2%; }
+}
+@media (max-height: 475px) and (orientation: landscape) {
+  .caption { top: 69%; }
+  .dots { display: none; }
+  .categories { padding: 2px; }
+  .categories button { min-height: 40px; }
+}

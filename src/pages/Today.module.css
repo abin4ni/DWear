@@ -1,0 +1,26 @@
+.styling {
+  position: absolute; width: min(40vw, 67vh); height: 59%; left: 50%; top: 24%;
+  transform: translateX(-50%);
+}
+.outfit { height: 100%; width: 78%; margin: auto; }
+.row { display: flex; align-items: center; justify-content: space-between; width: 100%; position: absolute; top: 22%; transform: translateY(-50%); }
+.row[data-slot="bottom"] { top: 67%; }
+.right { position: relative; }
+.right button:last-child { position: absolute; top: 103%; left: 50%; transform: translateX(-50%); color: var(--secondary); }
+.right button[aria-pressed=true] { color: var(--ink); background: var(--surface); }
+.actions { position: absolute; bottom: 4.7%; display: flex; justify-content: center; align-items: center; gap: 16px; width: 100%; }
+.actions button:first-child { background: var(--ink); color: var(--on-ink); min-height: 50px; min-width: 158px; }
+@media (max-width: 950px) and (orientation: portrait), (max-width: 740px) {
+  .styling { width: min(88vw, 56vh); height: 60%; top: 22%; }
+  .actions { bottom: max(6%, env(safe-area-inset-bottom)); }
+}
+@media (max-height: 680px) {
+  .styling { height: 56%; top: 22%; }
+  .actions { bottom: 2%; }
+}
+@media (max-height: 475px) and (orientation: landscape) {
+  .styling { width: 45vw; top: 20%; }
+  .right { display: flex; align-items: center; margin-right: -44px; }
+  .right button:last-child { position: static; transform: none; }
+  .actions button:first-child { min-height: 44px; }
+}

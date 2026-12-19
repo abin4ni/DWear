@@ -1,0 +1,15 @@
+.dialog {
+  border: 0; background: var(--paper); color: var(--ink); padding: 0; width: min(420px, 92vw);
+  max-height: 78dvh; border-radius: var(--radius); box-shadow: var(--overlay-shadow);
+}
+.dialog::backdrop { background: rgb(31 25 19 / 24%); backdrop-filter: blur(5px); }
+.inner { padding: 20px 24px 24px; }
+.head, .entry { display: flex; align-items: center; justify-content: space-between; }
+.head h2 { font-size: 26px; letter-spacing: -.04em; }
+.inner p, .entry small { line-height: 1.55; color: var(--secondary); display: block; margin: 12px 0; }
+.entry small { margin: 0; }
+.entry { width: 100%; padding: 12px 0; gap: 14px; border-top: 1px solid var(--line); text-align: left; min-height: 50px; }
+.entry:has(img) { justify-content: flex-start; }
+.entry img { height: 55px; width: 55px; object-fit: contain; }
+.entry:hover { background: var(--surface); }
+.inner input { font: inherit; color: inherit; width: 100%; margin: 14px 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
