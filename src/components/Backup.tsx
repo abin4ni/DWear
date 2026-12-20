@@ -1,3 +1,4 @@
+import { scoped, account } from '../auth/session'
 import { useRef, useState } from 'react'
 import { exportBackup, inspectBackup, restoreBackup } from '../data/backup'
 import { localDay } from '../data/history'
@@ -43,12 +44,12 @@ export function Backup({close}: {close:()=>void}) {
     if(!data)return
     setStatus('Restoring…')
     await restoreBackup(data)
-    try { sessionStorage.setItem('dwear.restored','yes') } catch { /* Reload the committed state. */ }
+    try { sessionStorage.setItem(scoped('dwear.restored'),'yes') } catch { /* Reload the committed state. */ }
     location.reload()
   }
   return <Dialog title={confirm?'Replace all data?':'Data & Backup'} busy={busy} close={close}>
     {confirm ? <p>You will replace all clothing, photos, favorites, journal entries and settings in this browser. This cannot be undone. Save a backup first.</p> : <>
-      <p>One local file includes original photos, outfits, journal and settings, including your saved weather location. Keep it private. The file is not encrypted.</p>
+      <p>{account()?'This account only.':'Guest data only.'} One local file includes original photos, outfits, journal and settings, including your saved weather location. Keep it private. The file is not encrypted.</p>
       <button className={css.primary} onClick={()=>run(download)} disabled={busy}>Export backup</button>
       <h3>Restore from a file</h3>
       <p>Choose a .dwear backup up to 1 GiB. Restoring replaces all current data. Nothing is uploaded.</p>

@@ -1,5 +1,12 @@
 # DWear 版本紀錄
 
+## 0.5.0-alpha.1 · 2026-12-20 · V0.5.0-A 本機待驗收
+
+- 從 50d0f40 接續。新增選用 Google 登入、訪客模式、PKCE 回傳處理、工作階段恢復與登出。選單使用姓名首字及 Cloud Sync · Not enabled。
+- 保留 Guest 原有 IndexedDB v2 與偏好。按已核對的帳號 UUID 分開衣物、圖片、日誌、收藏、天氣和搭配。新備份格式 2 限目前擁有者還原，舊備份僅供 Guest 使用。
+- 新增公開環境變數範本與 Pages 建置變數。設定齊全時向 jsDelivr 載入官方 @supabase/supabase-js 2.120.1。npm registry DNS 失敗，未在本機安裝 SDK。資料庫和 Private Bucket 安全草案只存於 docs/security，未執行。
+- TypeScript、Vite build、npm test 通過。52 項既有檢查與 8 組新檢查使用公開圖片及人工資料。登入測試採模擬 SDK，未驗證實際 CDN、Google、Supabase、真實天氣連線或實機 Safari。未啟用同步，未發布。
+
 ## 0.4.0 · 2026-12-20 · Personal Collection, Journal & Data Backup · 本機待驗收
 
 - 以 63d820a 為基準。Today 愛心依來源與完整衣物組合保存，Journal 的 Favorites 顯示日期、載入入口與缺件提示。Wear today 需確認才在裝置本機日期建立或取代一筆日誌。

@@ -1,6 +1,6 @@
 # DWear · Daily Wear
 
-V0.4.0 支援持久收藏、穿搭日誌、衣櫥統計與本機備份。可將衣物照片存入瀏覽器，依分類、標籤搜尋，並選擇一般隨機或依天氣搭配。初次開啟顯示 Demo Collection（11 件服裝與 1 雙鞋），可在標題下方切換 My Wardrobe。第一次儲存衣物就會切到自己的衣櫥。兩個來源獨立，記住上次選擇。
+V0.5.0-A（0.5.0-alpha.1）支援選用 Google 登入，並依身分分開儲存資料。延續既有功能，支援持久收藏、穿搭日誌、衣櫥統計與本機備份。可將衣物照片存入瀏覽器，依分類、標籤搜尋，並選擇一般隨機或依天氣搭配。初次開啟顯示 Demo Collection（11 件服裝與 1 雙鞋），可在標題下方切換 My Wardrobe。第一次儲存衣物就會切到自己的衣櫥。兩個來源獨立，記住上次選擇。
 
 ## 啟動
 
@@ -12,6 +12,15 @@ npm.cmd run dev
 ```
 
 預設網址為 [Wardrobe](http://127.0.0.1:5173/#/wardrobe)、[Today](http://127.0.0.1:5173/#/today) 和 [Journal](http://127.0.0.1:5173/#/journal)。若預設連接埠已被使用，請依終端機實際列出的 Local 網址開啟。按 Ctrl+C 停止該終端機的開發服務。
+
+## 登入與訪客
+
+1. 未設定 Supabase 時可直接使用 Guest。若要測試登入，在 D:\Github\DWear 將 .env.example 複製為 .env.local（已有檔案時直接編輯，避免覆蓋）。在 VITE_SUPABASE_URL 填入專案 HTTPS URL，VITE_SUPABASE_PUBLISHABLE_KEY 填入公開的 sb_publishable_ 金鑰。只使用這兩項設定，勿放入後端機密。
+2. 重新啟動 npm.cmd run dev，開啟 http://127.0.0.1:5173/。正式建置請重新執行 npm.cmd run build 與 npm.cmd run preview -- --port 4204 --strictPort，開啟 http://127.0.0.1:4204/DWear/。另一個可用的正式預覽連接埠是 4173。以 127.0.0.1 開啟，勿換成 localhost 或其他連接埠。
+3. 右上 Menu → Sign in → Continue with Google。授權後應回到原本路由，重新整理確認登入仍在。用非私密測試衣物驗收，切換帳號前請 Sign out。Continue as guest 不會搬移訪客資料。Cloud Sync 尚未啟用，同一帳號在不同來源、裝置或瀏覽器不會看到相同衣櫥。
+4. GitHub Pages 由使用者於 Settings → Secrets and variables → Actions → Variables 設定同名的兩個 Repository Variables。建置後公開可讀，僅能使用公開值。正式回傳網址為 https://abin4ni.github.io/DWear/。未填變數時仍可部署訪客模式。
+5. 本版以 jsDelivr 固定載入官方 @supabase/supabase-js 2.120.1，只有設定完成才會載入。SDK 與登入服務需可連線。授權採 PKCE，回傳在 React 掛載前處理，成功後由 SDK 管理工作階段，登入與還原以服務端 getUser 驗證。詳見 [帳號與安全規劃](docs/security/ACCOUNT_ISOLATION.md)。
+6. npm test 的舊版回歸請使用無 Supabase 設定的 dist，避免測試誤連真實服務。可在獨立 PowerShell 視窗將兩個變數暫設為 disabled 再建置及測試，關閉視窗後重新建置正式設定。tests/auth.mjs 在記憶體中建立兩種版本，攔截 CDN 與授權端點，僅驗證模擬 SDK 和裝置本機資料。真實 OAuth 由使用者手動驗收。
 
 ## 使用
 
@@ -29,7 +38,7 @@ npm.cmd run dev
 
 - 在右上選單開啟 Data & Backup，按 Export backup 取得 DWear-backup-YYYY-MM-DD.dwear。檔案含個人衣物、原始照片、處理圖、收藏、日誌、來源與天氣設定，可能含位置及相片中繼資料。**檔案未加密**，請保存在私人的安全位置，勿放入專案或驗收 ZIP。
 - 請關閉其他 DWear 分頁，先匯出現況。Choose backup 選取自己的檔案，核對衣物、圖片、收藏、日誌筆數，按 Review restore 後再按 Replace all data。會完整取代這個瀏覽器的 DWear 資料，沒有合併功能。成功後自動重新載入。如原本設定為 Auto，重新載入後依原有規則更新天氣。
-- 格式 v1 由 80 位元組標頭、UTF-8 JSON 索引及依序排列的去重圖檔組成。標頭記錄簽名、索引長度與 SHA-256，索引存格式版本、App 版本、建立時間與圖片大小、類型、雜湊值。整檔上限 1 GiB、索引 16 MiB、單圖 25 MiB。僅解析資料，校驗可發現損壞，無法證明來源。HEIF 原圖保留原始位元組，顯示圖需能解碼。
+- 格式 v2 索引含 owner，舊 v1 備份僅 Guest 可讀。檔案由 80 位元組標頭、UTF-8 JSON 索引及依序排列的去重圖檔組成。標頭記錄簽名、索引長度與 SHA-256，索引存格式版本、App 版本、建立時間與圖片大小、類型、雜湊值。整檔上限 1 GiB、索引 16 MiB、單圖 25 MiB。僅解析資料，校驗可發現損壞，無法證明來源。HEIF 原圖保留原始位元組，顯示圖需能解碼。
 - 先驗證格式、欄位、圖片與參照，再以一筆 IndexedDB 交易取代四個儲存區。原有 localStorage 偏好在提交前寫入，遇錯誤會中止並回復先前值。兩種儲存機制無法保證斷電或其他分頁同時寫入時的跨儲存原子性。大檔受裝置記憶體、可用空間與瀏覽器下載限制。
 
 ## Weather Styling 與 Smart Random
@@ -60,7 +69,7 @@ npm.cmd run build
 npm.cmd test
 ```
 
-Build 包含 TypeScript 檢查。測試以 playwright-core 啟動已安裝的 Chrome 和臨時 Vite preview，讀取最新 dist/。若使用 Edge，可先設定 `$env:BROWSER_CHANNEL = 'msedge'`。測試使用獨立設定檔與公開示範圖，本版驗收資料存放於 `D:\Github\DWear.local\ProjectArchive\DWear\V0.4.0`，與網站專案平行。自動化測試暫存於該版本的 .work/，交付只選取代表性畫面和核准的測試紀錄。npm test 包含可重複的模擬預報，實際連線另執行 `node tests/live-weather.mjs`，使用固定臺北市座標。手動瀏覽可執行 `npm.cmd run preview`。驗收歸檔方式見 AGENTS.md。
+Build 包含 TypeScript 檢查。測試以 playwright-core 啟動已安裝的 Chrome 和臨時 Vite preview，讀取最新 dist/。若使用 Edge，可先設定 `$env:BROWSER_CHANNEL = 'msedge'`。測試使用獨立設定檔與公開示範圖，本版驗收資料存放於 `D:\Github\DWear.local\ProjectArchive\DWear\V0.5.0-A`，與網站專案平行。自動化測試暫存於該版本的 .work/，交付只選取代表性畫面和核准的測試紀錄。npm test 包含可重複的模擬預報，實際連線另執行 `node tests/live-weather.mjs`，使用固定臺北市座標。手動瀏覽可執行 `npm.cmd run preview`。驗收歸檔方式見 AGENTS.md。
 
 ## GitHub Pages 部署
 
@@ -79,6 +88,7 @@ Build 包含 TypeScript 檢查。測試以 playwright-core 啟動已安裝的 Ch
 | src/pages/ | Wardrobe、Today、Journal 的畫面與樣式 |
 | src/components/ | 衣架、搭配、來源切換、圖片預覽、裁切與編輯對話框 |
 | src/data/ | 衣物型別、示範資料、搭配規則、IndexedDB、快照、統計、備份及狀態管理 |
+| src/auth/ | Supabase Client、回傳處理與本機擁有者範圍 |
 | src/weather/ | 天氣服務、快取、設定視窗與溫度計 |
 | src/images/ | 檔案檢查、解碼、縮放、裁切、壓縮與去背 Worker |
 | src/styles/ | 共用色彩、間距、陰影、動態與斷點 |
@@ -86,7 +96,7 @@ Build 包含 TypeScript 檢查。測試以 playwright-core 啟動已安裝的 Ch
 | tests/ | 既有功能回歸、個人衣櫥、推薦、模擬及實際天氣連線、日誌、遷移和備份回復 |
 | .local/ | 僅限本機的參考圖，Git 排除 |
 
-只把可公開的靜態素材放進 public/。Vite 會將該資料夾複製到 dist/，即使檔案被 Git 忽略也一樣。私人資料與金鑰不得放入公開素材或前端程式。
+只把可公開的靜態素材放進 public/。Vite 會將該資料夾複製到 dist/，即使檔案被 Git 忽略也一樣。私人資料與機密金鑰不得放入公開素材或前端程式。
 
 ## 版本
 

@@ -1,3 +1,4 @@
+import { scoped } from '../auth/session'
 import { useEffect, useState } from 'react'
 import { changePiece, ids, initialLook, resolveLook, same, type Look, type LookIds, type Pool, type Slot } from './wardrobe'
 import { layer, recommend } from './styling'
@@ -13,7 +14,7 @@ function remembered(key: string, storage: string): Choice | undefined {
 
 export function useStyling(pool: Pool, source: string, weather: Weather, onToday: boolean) {
   const { climate, date, settings } = weather
-  const storage = 'dwear.today.' + source
+  const storage = scoped('dwear.today.' + source)
   const key = JSON.stringify([source,date,climate,settings.mode,settings.auto?.place])
   const [active, setActive] = useState<Choice>()
   const [sides, setSides] = useState<(Choice | undefined)[]>([])

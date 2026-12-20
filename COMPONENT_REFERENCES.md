@@ -1,5 +1,10 @@
 # DWear 參考素材
 
+## V0.5.0-A · 2026-12-20
+
+- Login 與 Account 沿用本機標誌、Dialog、Panel 和既有色彩層級。以人工名稱與示範衣物擷取畫面。
+- [Supabase JS 安裝](https://supabase.com/docs/reference/javascript/installing) · [PKCE](https://supabase.com/docs/guides/auth/sessions/pkce-flow) · [安全規劃與驗收矩陣](docs/security/ACCOUNT_ISOLATION.md)。固定 SDK 版本，不設定額外 Google 授權範圍。
+
 ## V0.4.0 · 2026-12-20 · Journal 與本機資料
 
 - 依本版需求沿用既有標題、對話框、品牌色及示範衣物。Calendar 使用本機日期與原生按鈕。Favorites 使用來源選擇器與 Photo，Journal 使用 Outfit 及獨立外套縮圖。Insights 僅依穿著快照計算。

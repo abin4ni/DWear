@@ -1,3 +1,5 @@
+import { scoped, initialNotice } from './auth/session'
+import { Login } from './components/Account'
 import { useEffect, useState } from 'react'
 import { useWeather } from './weather/useWeather'
 import { useStyling } from './data/useStyling'
@@ -20,20 +22,20 @@ const pages = ['Today', 'Wardrobe', 'Journal'] as const
 const route = () => pages.find(page => '#/' + page.toLowerCase() === location.hash) ?? 'Wardrobe'
 const preference = 'dwear.collection'
 function lastSource(): Collection {
-  try { return localStorage.getItem(preference) === 'personal' ? 'personal' : 'demo' }
+  try { return localStorage.getItem(scoped(preference)) === 'personal' ? 'personal' : 'demo' }
   catch { return 'demo' }
 }
 
 export function App() {
   const personal = useWardrobe()
   const [page, setPage] = useState(route)
-  const [panel, show] = useState<PanelName | 'add' | 'edit' | 'backup'>()
+  const [panel, show] = useState<PanelName | 'add' | 'edit' | 'backup' | 'login'>()
   const [source, setSource] = useState(lastSource)
   const [selection, setSelection] = useState<Selection>({ category: 'All' })
   const weather = useWeather()
   const [wear,setWear] = useState<Entry>()
   const [saving,setSaving] = useState(false)
-  const [message,setMessage] = useState('')
+  const [message,setMessage] = useState(initialNotice)
   const stars = personal.favorites.filter(f=>f.source===source).sort((a,b)=>b.date.localeCompare(a.date))
   const pieces = source === 'demo' ? demoPieces : personal.items
   const pool = makePool(pieces)
@@ -50,8 +52,8 @@ export function App() {
   }
   useEffect(()=>{
     try {
-      if(sessionStorage.getItem('dwear.restored')) {
-        sessionStorage.removeItem('dwear.restored')
+      if(sessionStorage.getItem(scoped('dwear.restored'))) {
+        sessionStorage.removeItem(scoped('dwear.restored'))
         setMessage('Backup restored.')
       }
     } catch { /* Optional notification */ }
@@ -68,7 +70,7 @@ export function App() {
     setSource(next)
     setSelection({ category: 'All' })
     styling.reset()
-    try { localStorage.setItem(preference, next) } catch { /* Browsing still works without preferences. */ }
+    try { localStorage.setItem(scoped(preference), next) } catch { /* Browsing still works without preferences. */ }
   }
   function choose(next: Look) {
     styling.recall(next)
@@ -134,7 +136,7 @@ export function App() {
     {wear && <RecordEditor wear entry={wear} previous={personal.journal.find(e=>e.date===wear.date)} pieces={pieces}
       close={()=>setWear(undefined)} save={async (previous,next)=>{ await personal.log(previous,next); setMessage('Saved to Journal.') }}/>}
     {message && <button className={styles.toast} role="status" onClick={()=>setMessage('')}>{message}</button>}
-    {panel === 'backup' ? <Backup close={close}/> : panel === 'add' || panel === 'edit' ? <Editor current={editing} close={close}
+    {panel === 'login' ? <Login close={close} hasData={!!(personal.items.length||personal.journal.length||personal.favorites.length||personal.error||personal.loading)}/> : panel === 'backup' ? <Backup close={close}/> : panel === 'add' || panel === 'edit' ? <Editor current={editing} close={close}
       category={selection.category === 'All' ? 'Tops' : selection.category}
       save={async (details, photos) => {
         const item = await personal.save(details, editing, photos)

@@ -1,3 +1,4 @@
+import { scoped, owner } from '../auth/session'
 import { imageId, transaction } from './storage'
 import { categories, demoPieces, type Garment, type LookIds } from './wardrobe'
 import { favoriteKey, localDay, parts, piecesOf, type Entry, type Favorite } from './history'
@@ -14,7 +15,7 @@ type Data = {
 }
 type ImageInfo = { key: string; size: number; type: string }
 type Manifest = Omit<Data,'blobs'> & {
-  format: number; app: string; created: string; images: ImageInfo[]; missing: string[]
+  owner?: string; format: number; app: string; created: string; images: ImageInfo[]; missing: string[]
 }
 type Progress = (status: string) => void
 const limit = 1024 ** 3
@@ -27,13 +28,13 @@ function check(ok: unknown, message = 'Invalid or damaged backup. Nothing was re
   if (!ok) throw new Error(message)
 }
 function settings() {
-  return Object.fromEntries(preferenceKeys.map(k=>[k,localStorage.getItem(k)]))
+  return Object.fromEntries(preferenceKeys.map(k=>[k,localStorage.getItem(scoped(k))]))
 }
 function setPreferences(values: Preferences) {
   for (const k of preferenceKeys) {
     const value = values[k]
-    if (value == null) localStorage.removeItem(k)
-    else localStorage.setItem(k,value)
+    if (value == null) localStorage.removeItem(scoped(k))
+    else localStorage.setItem(scoped(k),value)
   }
 }
 function sizeCheck(n: number) {
@@ -60,8 +61,10 @@ function validateLook(ref: LookIds) {
   check(new Set(Object.values(ref)).size === Object.keys(ref).length)
 }
 function validate(m: Manifest) {
-  check(m.format===1,'Unsupported backup version.')
-  check(typeof m.app==='string' && /^\d+\.\d+\.\d+$/.test(m.app) && typeof m.created==='string' && Number.isFinite(Date.parse(m.created)))
+  check(m.format===1||m.format===2,'Unsupported backup version.')
+  check(m.format===1 ? owner()==='guest' && m.owner===undefined : m.owner===owner(),
+    'This backup belongs to another account or guest wardrobe.')
+  check(typeof m.app==='string' && /^\d+\.\d+\.\d+(-alpha\.\d+)?$/.test(m.app) && typeof m.created==='string' && Number.isFinite(Date.parse(m.created)))
   for (const list of [m.garments,m.favorites,m.journal,m.images,m.missing]) check(Array.isArray(list) && list.length<=50000)
   for (const key of preferenceKeys) {
     const raw = m.preferences[key]
@@ -159,7 +162,7 @@ export async function exportBackup(progress: Progress) {
   const current=new Set(rows.garments.map(p=>p.id))
   const missing=[...new Set(rows.favorites.filter(f=>f.source==='personal').flatMap(f=>Object.values(f.ref)).filter(id=>id && !current.has(id)))]
   const images=[...blobs].map(([key,blob])=>({key,size:blob.size,type:blob.type}))
-  const manifest: Manifest = {format:1,app:'0.4.0',created:new Date().toISOString(),...rows,missing,images}
+  const manifest: Manifest = {format:2,owner:owner(),app:'0.5.0-alpha.1',created:new Date().toISOString(),...rows,missing,images}
   const index=new Blob([JSON.stringify(manifest)])
   check(index.size<=maxIndex,'Backup index is too large.')
   sizeCheck(headerLength+index.size+images.reduce((sum,i)=>sum+i.size,0))

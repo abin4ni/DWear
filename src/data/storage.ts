@@ -1,3 +1,4 @@
+import { scoped } from '../auth/session'
 import { parts, piecesOf, serializeEntry, type Entry, type Favorite } from './history'
 import { demoPieces, type Details, type Garment, type Piece } from './wardrobe'
 
@@ -8,7 +9,7 @@ export type Photos = { original: Blob; processed: Blob }
 
 function open() {
   return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open('dwear-wardrobe', version)
+    const request = indexedDB.open(scoped('dwear-wardrobe'), version)
     let blocked = false
     request.onupgradeneeded = event => {
       const db = request.result

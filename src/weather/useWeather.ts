@@ -1,3 +1,4 @@
+import { scoped } from '../auth/session'
 import { useEffect, useState } from 'react'
 import { day, forecast, ttl, validForecast, type Forecast, type Range } from './service'
 
@@ -16,7 +17,7 @@ export function validSettings(s: Settings) {
 }
 function load(): Settings {
   try {
-    const s: Settings = JSON.parse(localStorage.getItem(key) || 'null')
+    const s: Settings = JSON.parse(localStorage.getItem(scoped(key)) || 'null')
     if (validSettings(s)) return s
   } catch { /* Use unconfigured weather when local storage is unavailable. */ }
   return { mode: 'Auto', manual: { low: 18, high: 26 }, offset: 0, enabled: false }
@@ -44,7 +45,7 @@ export function useWeather() {
     }
   }, [])
   useEffect(() => {
-    try { localStorage.setItem(key, JSON.stringify(settings)); setUnsaved(false) }
+    try { localStorage.setItem(scoped(key), JSON.stringify(settings)); setUnsaved(false) }
     catch { setUnsaved(true) }
   }, [settings])
   useEffect(() => {
