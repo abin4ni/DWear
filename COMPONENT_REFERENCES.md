@@ -3,7 +3,7 @@
 ## V0.5.0-B.1 · 2026-12-20
 
 - 不新增 UI。沿用 A 版 Google 登入與 Guest 操作。正式建置以 npm 固定 @supabase/supabase-js 2.120.1，由 Vite 打包並從站內載入。
-- [Dashboard 指南](docs/security/SUPABASE_SETUP.md) 收錄官方 Storage、RLS 與同源政策參考。以 [編號 migration](supabase/migrations/20261220000100_dwear_foundation.sql) 為候審版本，舊草案只供比較。
+- [Dashboard 指南](docs/security/SUPABASE_SETUP.md) 收錄 Storage、RLS 與同源政策參考。[編號 migration](supabase/migrations/20261220000100_dwear_foundation.sql) 已由使用者在 DWear-Test 套用並驗收，舊草案只供比較。正式 Supabase 權限未驗證。
 
 ## V0.5.0-A · 2026-12-20
 

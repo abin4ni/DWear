@@ -1,6 +1,8 @@
 # DWear V0.5.0-B.1 · Supabase 人工審查與測試指南
 
-既有 Google、Redirect URLs、Repository Variables、.env.local 均沿用。**本版沒有執行遠端 SQL、建立 Bucket 或啟用同步。以下作業僅在日後獲准的獨立、可拋棄測試專案進行。不要在正式專案試跑。**
+既有 Google、Redirect URLs、Repository Variables、.env.local 均沿用。**下列操作僅供另行授權的獨立測試專案。不要在正式專案試跑。** B.1 已於 2026-12-21 結案，無須重新執行 migration 或權限測試。
+
+使用者在 DWear-Test 完成資料表安全結構 25/25、Migration 與 Storage 結構 4/4，另確認 29 條 RLS 政策數量符合預期。兩輪真實權限測試合計 14/14。真實 Google OAuth 已另行複驗。**正式 Supabase 的 RLS 與 Storage 未驗證。**
 
 ## 1. 檢查目標與備份
 
@@ -22,30 +24,49 @@
 
 ## 4. 一般帳號權限測試
 
-使用 Node.js 24。在獨立 PowerShell 視窗執行下列指令。只使用測試專案的公開 Publishable Key 以及 A、B 各自正常登入取得的短效 access token。不要使用 refresh token、管理員金鑰或正式帳號，不要將值貼入聊天、指令歷史、錄影或 Git。範例透過遮罩輸入，程序執行期間環境變數仍是明文。結束後關閉該視窗。
+使用 Windows PowerShell 5.1 及官方 Windows Node.js 24.2 以上版本（含同目錄的 npm.cmd）。在沒有錄影、轉錄或除錯追蹤的獨立視窗中執行。不必在命令列設定環境變數，也不需要自行取出 Token。
+
+### Storage 專用模式與本次驗收結果
+
+第一輪通過 10 組資料表與 2 組 Tombstone，並停在第一個帳號的 Storage 路徑、大小與 MIME 共用檢查。改善測試檔、逾時和逐項診斷後，使用者只重測 Storage，兩個帳號均通過。未改動 SQL 或放寬政策。第一輪缺少單項狀態碼，無法歸因於單一故障。
+
+重測截圖中，非法路徑、超限 PNG 與錯誤 MIME 的 HTTP 狀態皆為 400，API 內層狀態分別為 403、413、415。這些操作符合預期拒絕。匿名與跨帳號列舉及刪除回傳空集合，後續內容比對確認原檔未變。本人刪除後再次下載回傳 API 404。
 
 ```powershell
 Set-Location D:\Github\DWear
-function Read-DWearTestValue([string]$Label) {
-    $v = Read-Host $Label -AsSecureString
-    return [System.Net.NetworkCredential]::new('', $v).Password
-}
-try {
-    $env:DWEAR_TEST_URL = Read-Host 'Isolated test URL (https, no trailing slash)'
-    $env:DWEAR_TEST_CONFIRM = Read-Host 'Retype isolated project hostname only'
-    $env:DWEAR_TEST_PUBLISHABLE_KEY = Read-DWearTestValue 'Test publishable key'
-    $env:DWEAR_TEST_A = Read-DWearTestValue 'User A access token'
-    $env:DWEAR_TEST_B = Read-DWearTestValue 'User B access token'
-    npm.cmd run test:cloud -- --isolated
-    if ($LASTEXITCODE -ne 0) { throw 'Not verified' }
-} finally {
-    Remove-Item Env:DWEAR_TEST_URL,Env:DWEAR_TEST_CONFIRM,Env:DWEAR_TEST_PUBLISHABLE_KEY,Env:DWEAR_TEST_A,Env:DWEAR_TEST_B -ErrorAction SilentlyContinue
-}
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Start-CloudPermissions.ps1 -StorageOnly
+$LASTEXITCODE
 ```
+
+依序輸入測試 URL、重新確認 hostname、測試 Publishable Key、A 密碼、B 密碼。確認畫面顯示 Storage only。工具會重新核對兩個帳號，以 `--isolated --storage-only` 執行，並在送出請求前阻止 Data API 呼叫。原有 12 組結果不重建。結束碼 0 且同時有 `PASS Storage A`、`PASS Storage B` 和完成訊息才算這次通過。
+
+- 路徑須為帳號 UUID、sha256 目錄、64 個小寫十六進位字元，無副檔名。每次使用新的合成圖片。政策比對路徑與擁有者，測試端另計算內容雜湊。四種錯誤路徑分開判斷。API 拒絕非法路徑只能證明該請求遭拒，不能單獨證明是哪條 RLS 生效。
+- 超限檔為 26,214,401 bytes 的 PNG，含有效 CRC。此項限時 120 秒，兩帳號合計可能上傳約 50 MiB。錯誤 MIME 另用小型 PNG 搭配 text/plain。兩者使用不同的相符雜湊。檢查分別要求大小或格式拒絕的明確證據。
+- 每項顯示帳號代號、操作、HTTP 狀態、可用的 API 內層狀態和固定分類。若失敗，只需複製第一行帶具體項目名稱的 `NOT VERIFIED: Storage`。不可貼出 Host、物件路徑、原始回應或憑證。`unexpected-success` 代表原應拒絕的操作成功，請停止重試並檢查政策。逾時、非 JSON 或未知拒絕不算通過。
+- 失敗後只嘗試清理由本輪本人成功建立的正常物件。舊測試物件、意外放行的異常物件或中斷前已上傳的資料可能仍存在，不會掃描刪除。
+- 可用 `node tests/check-cloud-storage.mjs` 離線模擬，不會存取 Supabase。
+
+### 完整重跑（會新增資料列，本次不需執行）
+
+```powershell
+Set-Location D:\Github\DWear
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Start-CloudPermissions.ps1
+$LASTEXITCODE
+```
+
+1. 輸入 DWear-Test 的 Project URL，格式為 https:// 加上 20 位英數小寫 project ref 和 .supabase.co。只接受 HTTPS，可帶結尾斜線。啟動工具唯讀檢查 .env.local 的正式網址，讀取失敗、格式不明或主機相同時停止。
+2. 對照 Dashboard 確認是 DWear-Test，重新輸入畫面上的完整 hostname，不含 https:// 或斜線。輸入不符即取消。之後會建立合成測試資料。
+3. 依序於遮罩提示輸入該測試專案的 sb_publishable_ 金鑰、dwear-test-a@example.com 密碼與 dwear-test-b@example.com 密碼。禁止使用正式帳號、管理員或後端金鑰。若尚未準備好，按 Ctrl+C 停止。
+4. 登入前再次檢查目標。使用 Email/Password Auth 逐一登入，禁止 HTTP 重新導向。僅接受時效不超過一小時的 Access Token，核對來源與期限，並向 Auth 的 user 端點確認兩個已驗證 Email、一般使用者角色、非匿名身分以及不同 UUID。通過後才會自動呼叫 `npm.cmd run test:cloud -- --isolated`。
+5. 只有結束碼 0 且完整看到 14 組 PASS 和完成訊息才算通過。其他情況視為未驗證。檢查最後一個階段、網路與帳號狀態，勿貼上密碼、金鑰、Token 或原始 Auth 回應。
+
+密碼和金鑰經由本機程序的標準輸入傳遞。下一段管道只傳送測試目標、確認值、公開金鑰與兩個 Access Token。工具不記錄或保存憑證，不傳遞 Refresh Token，不會改動呼叫端環境。僅子程序使用 DWEAR_TEST_STDIN 模式旗標，程序結束即消失。執行時明文會短暫存在程序記憶體。關閉工具不會立即撤銷已核發的 Token。
+
+離線自檢可另執行 `node tests/check-cloud-launch.mjs`，只使用模擬請求和模擬執行器。這不代表雲端權限已通過。
 
 - 工具從 .env.local 取得正式主機作排除比對，缺少目標確認、目標等於正式主機或身分不符時停止。不得修改 .env.local 指向測試專案。使用兩個獨立使用者與匿名請求，驗證五表本人 CRUD、資料版本競爭、複合外鍵、跨帳號讀寫拒絕、不可改 owner_id、禁止實體刪除。
 - Storage 測試使用程式產生的 2×1 PNG、錯誤 MIME 與超限測試內容。驗證上傳、下載、列舉、刪除，以及匿名、跨帳號、非法路徑、覆寫、複製、移動、簽名和公開讀取拒絕。完成後再次檢查原檔。超限情境每次執行最多傳送約 50 MiB 額外測試內容。
-- 正常完成應有十組資料表、兩組 tombstone 及兩組 Storage PASS。唯一測試鍵與隨機未來日期供重跑，撞鍵時會失敗而不覆寫。**會留下測試 tombstones**，異常中斷可能留下測試物件。限定使用可拋棄測試環境。不要將安全測試接入一般 npm test、Actions 或正式專案。
+- 完整模式正常完成應有十組資料表、兩組 tombstone 及兩組 Storage PASS。唯一測試鍵與隨機未來日期供重跑，撞鍵時會失敗而不覆寫。**會留下測試 tombstones**，異常中斷可能留下測試物件。限定使用可拋棄測試環境。不要將安全測試接入一般 npm test、Actions 或正式專案。
 - 另外核對其他 Bucket 的既有允許及拒絕操作未變、匿名 Auth 身分（如有啟用）和過期憑證無法存取。上線前需確認版本衝突處理、保留策略與獨立來源。核對成功前不開放私人資料上傳。
 
 ## 5. 驗收正式建置的 SDK

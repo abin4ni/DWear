@@ -1,12 +1,15 @@
 # DWear 版本紀錄
 
-## 0.5.0-alpha.2 · 2026-12-21 · V0.5.0-B.1 本機待驗收
+## 0.5.0-alpha.2 · 2026-12-21 · V0.5.0-B.1 已結案
 
+- 使用者在獨立 DWear-Test 以兩個一般帳號和匿名請求驗證真實權限。第一輪資料表 10/10、Tombstone 2/2，第二輪 Storage 2/2，合計 14/14。另有資料表安全結構 25/25、Migration 與 Storage 結構 4/4，列出 29 條 RLS 政策，符合預期。正式 Supabase 的 RLS 與 Storage 權限未驗證。
+- 第一輪在 Storage 路徑、大小與 MIME 共用檢查停止。工具拆分子項，改善測試 PNG、雜湊、逾時及去識別化診斷。使用者透過 `-StorageOnly` 重測，A、B 均通過。排查及重測期間未修改 SQL、RLS、Bucket 或放寬安全政策。舊訊息不足以判定單一原因。
+- 使用者已完成真實 Google 登入複驗，另在 DWear-Test 完成 migration、結構檢查、私有 Bucket 和兩個測試帳號。新增 PowerShell 5.1 權限測試啟動工具與離線檢查。先排除正式主機並要求確認，再用兩組遮罩輸入的密碼驗證一般帳號。原有權限測試可經標準輸入接收短效憑證。
 - 基準 e430378。使用者已在 A 驗收真實 Google 登入。B.1 沿用登入流程、UI 和本機資料，不開啟同步。正式建置保留 Pages 路徑與既有環境設定，回歸改用獨立訪客建置。
 - 12 月 21 日核對使用者完成的 npm 安裝。@supabase/supabase-js 固定 2.120.1，移除 CDN 備援和 Vite 載入來源切換。保留原本的 PKCE、Session、Guest 與帳號資料邊界。
 - 新增 npm run test:sdk，以 Chrome 載入正式 dist，使用合成身分及攔截的 Auth 回應檢查 Google 授權參數、S256、單次換碼、工作階段恢復、到期更新與登出。原本 60 項另行執行。
-- 新增五表安全 migration、版本衝突與 tombstone、同帳號外鍵、Storage 限制、Dashboard 指南、目錄檢查及隔離測試專案專用權限工具。未對遠端執行任何操作。
-- 正式建置與 TypeScript 通過，60 組本機回歸通過。修正日誌截圖等待 Blob 圖片的時序。權限工具離線防誤用及來源檢查通過。未實測 PostgreSQL 執行、真實 RLS、Storage、新版 Google OAuth、實機 Safari 或真實天氣。
+- 新增五表安全 migration、版本衝突與 tombstone、同帳號外鍵、Storage 限制、Dashboard 指南、目錄檢查及隔離測試專案專用權限工具。
+- TypeScript、正式建置、60 項本機回歸與 6 項 SDK 檢查通過。使用者已另行完成真實 Google OAuth 複驗。實機 Safari 與真實天氣仍待驗證。結案只更新文件與驗收資料，未重跑遠端測試、部署或啟用同步。
 
 ## 0.5.0-alpha.1 · 2026-12-20 · V0.5.0-A 本機待驗收
 

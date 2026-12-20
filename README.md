@@ -23,10 +23,14 @@ npm.cmd run dev
 6. npm test 另建 guest-test 產物，無須修改 .env.local。tests/auth.mjs 建立記憶體版本，以模擬 SDK 和授權回應測試。正式建置保留現有設定。測試不對正式服務發送私人資料。
 7. 已有有效的本機設定時，先執行 npm.cmd run build，再執行 npm.cmd run test:sdk。這會另以 Chrome 載入 dist 的實際 SDK，攔截授權請求並模擬回應，核對 PKCE、工作階段還原、更新與登出。真實 Google 登入請依第 2、3 步另行驗收。
 
-## B.1 安全基礎
+## B.1 安全基礎 · 2026-12-21 已結案
+
+使用者已完成真實 Google OAuth 複驗，並在獨立 **DWear-Test** 完成 14/14 組實際權限驗收。第一輪通過資料表 10 組與 Tombstone 2 組。改善 Storage 測試工具後，A、B 各通過 1 組。重測未修改 SQL 或放寬政策。另通過 25 項資料表安全結構與 4 項 Migration／Storage 結構檢查，29 條 RLS 政策數量符合預期。
+
+**正式 Supabase 的 RLS 與 Storage 權限未驗證。** 私人衣物、圖片、收藏與日誌仍留在本機，雲端同步未啟用。
 
 - 見 [Dashboard 設定與 SDK 安裝](docs/security/SUPABASE_SETUP.md)、[交易式 migration](supabase/migrations/20261220000100_dwear_foundation.sql)、[帳號隔離與同源風險](docs/security/ACCOUNT_ISOLATION.md)。
-- 執行 `node tests/check-foundation.mjs` 可做離線來源與工具防誤用檢查。獨立的 test:cloud 會寫入合成資料，僅供經授權的拋棄式測試環境。此版本沒有實作雲端同步。
+- 執行 `node tests/check-foundation.mjs`、`node tests/check-cloud-launch.mjs` 與 `node tests/check-cloud-storage.mjs` 可離線檢查工具。[PowerShell 啟動工具](tests/Start-CloudPermissions.ps1) 會寫入合成資料，僅供另行授權的隔離測試環境使用。本次結案無須重跑。
 
 ## 使用
 

@@ -1,0 +1,117 @@
+// Interactive B.1 launcher. No browser storage, SDK session persistence or token files.
+import { spawn } from 'node:child_process'
+import { accessSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { parseEnv } from 'node:util'
+import { fileURLToPath } from 'node:url'
+
+const root = fileURLToPath(new URL('../', import.meta.url))
+const origin = /^https:\/\/[a-z0-9]{20}\.supabase\.co$/
+const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
+const emails = ['dwear-test-a@example.com', 'dwear-test-b@example.com']
+function requireCheck(ok) {
+  if (!ok) throw new Error('Not verified')
+}
+
+export function verifyTarget(target, envFile) {
+  requireCheck(envFile.match(/^\s*(?:export\s+)?VITE_SUPABASE_URL\s*=/gm)?.length === 1)
+  const primary = parseEnv(envFile).VITE_SUPABASE_URL?.replace(/\/$/, '')
+  requireCheck(origin.test(primary) && origin.test(target))
+  requireCheck(new URL(target).hostname !== new URL(primary).hostname)
+}
+
+async function login(request, host, key, email, password) {
+  const headers = { apikey: key, 'Content-Type': 'application/json' }
+  async function auth(path, options) {
+    const response = await request(host + '/auth/v1/' + path, {
+      ...options, redirect: 'error', signal: AbortSignal.timeout(15000)
+    })
+    requireCheck(response.ok)
+    return response.json()
+  }
+  const { access_token: token, user, expires_in: ttl, token_type: type } = await auth('token?grant_type=password', {
+    method: 'POST', headers, body: JSON.stringify({ email, password })
+  })
+  requireCheck(type?.toLowerCase() === 'bearer' && Number.isInteger(ttl) && ttl > 0 && ttl <= 3600)
+  requireCheck(typeof token === 'string' && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(token))
+  const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url'))
+  const now = Date.now() / 1000
+  requireCheck(claims.iss === host + '/auth/v1' && claims.role === 'authenticated' && !claims.is_anonymous)
+  requireCheck(Number.isInteger(claims.exp) && claims.exp > now && claims.exp <= now + 3660)
+  // Local claims are only a filter. Require the Auth server to verify this exact user.
+  const current = await auth('user', { method: 'GET', headers: { ...headers, Authorization: 'Bearer ' + token } })
+  for (const account of [user, current]) {
+    requireCheck(uuid.test(account.id) && account.id === claims.sub && account.email === email)
+    requireCheck(account.role === 'authenticated' && !account.is_anonymous && account.email_confirmed_at)
+  }
+  return { id: current.id.toLowerCase(), token }
+}
+
+function runCloud(config, storageOnly) {
+  // npm passes stdin to the test process. Never put credentials in argv or process.env.
+  const env = { ...process.env }
+  for (const name of Object.keys(env)) {
+    if (/^(DWEAR_TEST_|npm_config_(logs_max|ignore_scripts|loglevel)$)/i.test(name)) delete env[name]
+  }
+  env.DWEAR_TEST_STDIN = '1'
+  env.npm_config_ignore_scripts = 'true' // only the explicit test:cloud script
+  env.npm_config_logs_max = '0'
+  env.npm_config_loglevel = 'silent'
+  const npm = join(dirname(process.execPath), 'npm.cmd')
+  const shell = join(process.env.SystemRoot, 'System32', 'cmd.exe')
+  const args = storageOnly ? ' --storage-only' : ''
+  return new Promise((resolve, reject) => {
+    const child = spawn(shell, ['/d', '/s', '/c', '""' + npm + '" run test:cloud -- --isolated' + args + '"'], {
+      cwd: root, env, windowsVerbatimArguments: true, stdio: ['pipe', 'inherit', 'inherit']
+    })
+    child.on('error', reject)
+    child.stdin.on('error', reject)
+    child.on('close', code => code === 0 ? resolve() : reject(new Error('Not verified')))
+    child.stdin.end(JSON.stringify(config))
+  })
+}
+
+export async function launch(mode, lines, envFile, request, run, report, storageOnly = false) {
+  const [host, confirm, key, passwordA, passwordB] = lines
+  verifyTarget(host, envFile)
+  if (mode === '--check-target' && lines.length === 1) return
+  requireCheck(mode === '--run' && lines.length === 5 && confirm === new URL(host).hostname)
+  requireCheck(/^sb_publishable_[\w-]+$/.test(key) && passwordA && passwordB)
+  const accounts = []
+  for (const [index, password] of [passwordA, passwordB].entries()) {
+    report('Checking ordinary account ' + (index ? 'B' : 'A'))
+    accounts.push(await login(request, host, key, emails[index], password))
+  }
+  const [a, b] = accounts
+  requireCheck(a.id !== b.id && a.token !== b.token)
+  report(storageOnly ? 'Verified A/B. Storage only. Data API skipped.' : 'Verified A/B. Full permission tests.')
+  await run({
+    DWEAR_TEST_URL: host, DWEAR_TEST_CONFIRM: confirm, DWEAR_TEST_PUBLISHABLE_KEY: key,
+    DWEAR_TEST_A: a.token, DWEAR_TEST_B: b.token,
+    ...(storageOnly ? { DWEAR_STORAGE_ONLY: true } : {})
+  }, storageOnly)
+  report(storageOnly ? 'Storage-only tests completed successfully.' : 'Cloud permission tests completed successfully.')
+}
+
+if (typeof import.meta.main !== 'boolean') throw new Error('Use Node.js 24.2 or later.')
+if (import.meta.main) {
+  try {
+    accessSync(join(dirname(process.execPath), 'npm.cmd'))
+    const scripts = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).scripts
+    requireCheck(scripts['test:cloud'] === 'node tests/cloud-permissions.mjs')
+    let raw = ''
+    process.stdin.setEncoding('utf8')
+    for await (const part of process.stdin) {
+      raw += part
+      requireCheck(raw.length < 16384)
+    }
+    const lines = raw.replace(/^\uFEFF/, '').replace(/\r?\n$/, '').split(/\r?\n/)
+    const primary = readFileSync(join(root, '.env.local'), 'utf8')
+    const storageOnly = process.argv[3] === '--storage-only'
+    requireCheck(process.argv.length === (storageOnly ? 4 : 3))
+    await launch(process.argv[2], lines, primary, fetch, runCloud, console.log, storageOnly)
+  } catch {
+    console.error('NOT VERIFIED. Check the last stage above. No credentials or server responses shown.')
+    process.exitCode = 1
+  }
+}
