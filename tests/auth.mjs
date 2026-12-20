@@ -5,9 +5,8 @@ import { resolve } from 'node:path'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 
-const dir=resolve('../DWear.local/ProjectArchive/DWear/V0.5.0-A')
+const dir=resolve('../DWear.local/ProjectArchive/DWear/V0.5.0-B.1')
 const base='http://127.0.0.1:4204/DWear/'
-const sdk='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1'
 const results=[]
 const pass=label=>{results.push(label);console.log('PASS',label)}
 const errors=[]
@@ -36,10 +35,16 @@ async function bundle(configured){
   // In-memory fixture only. No real credentials or persisted test builds.
   process.env.VITE_SUPABASE_URL=configured?service:''
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY=configured?'sb_publishable_mock_only':''
-  const output=await build({logLevel:'silent',build:{write:false}})
+  const output=await build({plugins:[{
+    name:'mock-installed-sdk',
+    enforce:'pre',
+    resolveId(id){if(id==='@supabase/supabase-js')return '\\0mock-auth-sdk'},
+    load(id){if(id==='\\0mock-auth-sdk')return mock}
+  }],logLevel:'silent',build:{write:false}})
   assets=new Map(output.output.map(f=>[f.fileName,f.code??f.source]))
 }
-const mock=`window.supabase={createClient(url,key,{auth:o}){
+const mock=`export function createClient(url,key,{auth:o}){
+  window.fixtureClients=(window.fixtureClients||0)+1
   if(o.flowType!=='pkce'||o.detectSessionInUrl||!o.autoRefreshToken||!o.persistSession)throw Error('options')
   const read=()=>JSON.parse(localStorage.getItem(o.storageKey)||'null')
   const result=data=>Promise.resolve({data,error:null})
@@ -61,14 +66,14 @@ const mock=`window.supabase={createClient(url,key,{auth:o}){
     signOut({scope}){if(scope!=='local')throw Error('scope');localStorage.removeItem(o.storageKey);return result({})},
     onAuthStateChange(fn){window.change=fn}
   }}
-}}`
+}`
 page.on('console',m=>{if(m.type()==='error')errors.push('console')})
 page.on('pageerror',()=>errors.push('runtime'))
 page.on('response',r=>{if(r.status()>=400)errors.push('http')})
 await ctx.route('**/*',async route=>{
   const url=new URL(route.request().url())
-  if(url.href===sdk){count++;return route.fulfill({contentType:'text/javascript',body:mock})}
   if(url.origin===service && url.pathname==='/auth/v1/authorize'){
+    count++
     assert.equal(url.searchParams.get('redirect_to'),base)
     return route.fulfill({status:302,headers:{location:base+(action==='cancel'?'?error=access_denied':'?code='+action)}})
   }
@@ -125,6 +130,7 @@ try{
   await page.goto(base)
   await signin();await wait('not configured')
   assert.equal(count,0)
+  assert.equal(await page.evaluate(()=>window.fixtureClients||0),0)
   await shot('guest');await click('Continue as guest')
   await saveLook()
   const guest=await backup()

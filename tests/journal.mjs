@@ -5,10 +5,10 @@ import { resolve, dirname } from 'node:path'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
-const out=resolve('../DWear.local/ProjectArchive/DWear/V0.5.0-A/.work/journal')
+const out=resolve('../DWear.local/ProjectArchive/DWear/V0.5.0-B.1/.work/journal')
 await mkdir(out,{recursive:true})
 const profile=await mkdtemp(resolve(out,'test-profile-'))
-const server=await preview({appType:'mpa',preview:{host:'127.0.0.1',port:4194}})
+const server=await preview({mode:'guest-test',appType:'mpa',preview:{host:'127.0.0.1',port:4194}})
 const base=server.resolvedUrls.local[0]
 const errors=[],results=[]
 const pass=name=>{results.push(name);console.log('PASS',name)}
@@ -24,6 +24,8 @@ const closed=()=>dialog().waitFor({state:'hidden'})
 const source=name=>page.getByLabel('Collection',{exact:true}).selectOption(name)
 const star=state=>page.locator('[aria-label="Favorite outfit"][aria-pressed="'+state+'"]').waitFor()
 const shot=async name=>{
+  // Photo assigns its Blob URL in a React effect after the tab renders.
+  await page.waitForFunction(()=>[...document.images].every(i=>i.currentSrc && i.complete && i.naturalWidth>0))
   await page.evaluate(async()=>{
     await document.fonts.ready
     await Promise.all([...document.images].map(img=>img.decode()))

@@ -13,11 +13,11 @@ const devices = [
   ['tablet', 1024, 768],
 ]
 const errors = []
-const output = '../DWear.local/ProjectArchive/DWear/V0.5.0-A/.work/demo'
+const output = '../DWear.local/ProjectArchive/DWear/V0.5.0-B.1/.work/demo'
 await mkdir(output, { recursive: true })
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome' })
 // Pages only serves files. Disable Vite's SPA fallback so bad paths cannot pass.
-const server = await preview({ appType: 'mpa', preview: { host: '127.0.0.1', port: 4173 } })
+const server = await preview({mode:'guest-test', appType: 'mpa', preview: { host: '127.0.0.1', port: 4173 } })
 const base = server.resolvedUrls.local[0]
 console.log('Local production preview', base)
 const checkPage = async (page, name) => {

@@ -3,11 +3,12 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { createServer, preview } from 'vite'
 
-const out = '../DWear.local/ProjectArchive/DWear/V0.5.0-A/.work/weather'
+const out = '../DWear.local/ProjectArchive/DWear/V0.5.0-B.1/.work/weather'
 await mkdir(out,{recursive:true})
 const results=[], errors=[]
 function pass(name) { results.push(name); console.log('PASS',name) }
-const vite = await createServer({server:{middlewareMode:true,hmr:false,watch:null},appType:'custom'})
+// This short-lived SSR loader needs no browser dependency scan.
+const vite = await createServer({optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true,hmr:false,watch:null},appType:'custom'})
 try {
   const { recommend, band, coatTarget, advice } = await vite.ssrLoadModule('/src/data/styling.ts')
   const { demoPieces, makePool, resolveLook, ids } = await vite.ssrLoadModule('/src/data/wardrobe.ts')
@@ -54,7 +55,7 @@ try {
   pass('Local date boundaries by IANA time zone')
 } finally {await vite.close()}
 
-const server=await preview({appType:'mpa',preview:{host:'127.0.0.1',port:4185}})
+const server=await preview({mode:'guest-test',appType:'mpa',preview:{host:'127.0.0.1',port:4185}})
 const base=server.resolvedUrls.local[0]
 const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome'})
 let page, requests=0, mode='ok', city='Taipei'

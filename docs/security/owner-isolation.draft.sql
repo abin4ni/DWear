@@ -1,4 +1,4 @@
--- REVIEW ONLY. Never run by the application, tests or deploy workflow.
+-- SUPERSEDED. DO NOT APPLY. See supabase/migrations/20261220000100_dwear_foundation.sql.
 -- Apply only after reviewing existing grants, policies, table design and bucket names.
 begin;
 do $draft$

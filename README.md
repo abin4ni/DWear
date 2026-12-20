@@ -1,6 +1,6 @@
 # DWear · Daily Wear
 
-V0.5.0-A（0.5.0-alpha.1）支援選用 Google 登入，並依身分分開儲存資料。延續既有功能，支援持久收藏、穿搭日誌、衣櫥統計與本機備份。可將衣物照片存入瀏覽器，依分類、標籤搜尋，並選擇一般隨機或依天氣搭配。初次開啟顯示 Demo Collection（11 件服裝與 1 雙鞋），可在標題下方切換 My Wardrobe。第一次儲存衣物就會切到自己的衣櫥。兩個來源獨立，記住上次選擇。
+V0.5.0-B.1（0.5.0-alpha.2）支援選用 Google 登入，並依身分分開儲存資料。延續既有功能，支援持久收藏、穿搭日誌、衣櫥統計與本機備份。可將衣物照片存入瀏覽器，依分類、標籤搜尋，並選擇一般隨機或依天氣搭配。初次開啟顯示 Demo Collection（11 件服裝與 1 雙鞋），可在標題下方切換 My Wardrobe。第一次儲存衣物就會切到自己的衣櫥。兩個來源獨立，記住上次選擇。
 
 ## 啟動
 
@@ -19,8 +19,14 @@ npm.cmd run dev
 2. 重新啟動 npm.cmd run dev，開啟 http://127.0.0.1:5173/。正式建置請重新執行 npm.cmd run build 與 npm.cmd run preview -- --port 4204 --strictPort，開啟 http://127.0.0.1:4204/DWear/。另一個可用的正式預覽連接埠是 4173。以 127.0.0.1 開啟，勿換成 localhost 或其他連接埠。
 3. 右上 Menu → Sign in → Continue with Google。授權後應回到原本路由，重新整理確認登入仍在。用非私密測試衣物驗收，切換帳號前請 Sign out。Continue as guest 不會搬移訪客資料。Cloud Sync 尚未啟用，同一帳號在不同來源、裝置或瀏覽器不會看到相同衣櫥。
 4. GitHub Pages 由使用者於 Settings → Secrets and variables → Actions → Variables 設定同名的兩個 Repository Variables。建置後公開可讀，僅能使用公開值。正式回傳網址為 https://abin4ni.github.io/DWear/。未填變數時仍可部署訪客模式。
-5. 本版以 jsDelivr 固定載入官方 @supabase/supabase-js 2.120.1，只有設定完成才會載入。SDK 與登入服務需可連線。授權採 PKCE，回傳在 React 掛載前處理，成功後由 SDK 管理工作階段，登入與還原以服務端 getUser 驗證。詳見 [帳號與安全規劃](docs/security/ACCOUNT_ISOLATION.md)。
-6. npm test 的舊版回歸請使用無 Supabase 設定的 dist，避免測試誤連真實服務。可在獨立 PowerShell 視窗將兩個變數暫設為 disabled 再建置及測試，關閉視窗後重新建置正式設定。tests/auth.mjs 在記憶體中建立兩種版本，攔截 CDN 與授權端點，僅驗證模擬 SDK 和裝置本機資料。真實 OAuth 由使用者手動驗收。
+5. 專案固定使用官方 @supabase/supabase-js 2.120.1。Vite 將套件打包為同源 JavaScript，設定有效且瀏覽器在線時載入。登入服務需可連線。授權採 PKCE，回傳在 React 掛載前處理，成功後由 SDK 管理工作階段，登入與還原以服務端 getUser 驗證。詳見 [帳號與安全規劃](docs/security/ACCOUNT_ISOLATION.md)。
+6. npm test 另建 guest-test 產物，無須修改 .env.local。tests/auth.mjs 建立記憶體版本，以模擬 SDK 和授權回應測試。正式建置保留現有設定。測試不對正式服務發送私人資料。
+7. 已有有效的本機設定時，先執行 npm.cmd run build，再執行 npm.cmd run test:sdk。這會另以 Chrome 載入 dist 的實際 SDK，攔截授權請求並模擬回應，核對 PKCE、工作階段還原、更新與登出。真實 Google 登入請依第 2、3 步另行驗收。
+
+## B.1 安全基礎
+
+- 見 [Dashboard 設定與 SDK 安裝](docs/security/SUPABASE_SETUP.md)、[交易式 migration](supabase/migrations/20261220000100_dwear_foundation.sql)、[帳號隔離與同源風險](docs/security/ACCOUNT_ISOLATION.md)。
+- 執行 `node tests/check-foundation.mjs` 可做離線來源與工具防誤用檢查。獨立的 test:cloud 會寫入合成資料，僅供經授權的拋棄式測試環境。此版本沒有實作雲端同步。
 
 ## 使用
 
@@ -69,7 +75,7 @@ npm.cmd run build
 npm.cmd test
 ```
 
-Build 包含 TypeScript 檢查。測試以 playwright-core 啟動已安裝的 Chrome 和臨時 Vite preview，讀取最新 dist/。若使用 Edge，可先設定 `$env:BROWSER_CHANNEL = 'msedge'`。測試使用獨立設定檔與公開示範圖，本版驗收資料存放於 `D:\Github\DWear.local\ProjectArchive\DWear\V0.5.0-A`，與網站專案平行。自動化測試暫存於該版本的 .work/，交付只選取代表性畫面和核准的測試紀錄。npm test 包含可重複的模擬預報，實際連線另執行 `node tests/live-weather.mjs`，使用固定臺北市座標。手動瀏覽可執行 `npm.cmd run preview`。驗收歸檔方式見 AGENTS.md。
+Build 包含 TypeScript 檢查。測試以 playwright-core 啟動已安裝的 Chrome 和臨時 Vite preview，讀取獨立測試建置。若使用 Edge，可先設定 `$env:BROWSER_CHANNEL = 'msedge'`。測試使用獨立設定檔與公開示範圖，本版驗收資料存放於 `D:\Github\DWear.local\ProjectArchive\DWear\V0.5.0-B.1`，與網站專案平行。自動化測試暫存於該版本的 .work/，交付只選取代表性畫面和核准的測試紀錄。npm test 包含可重複的模擬預報，實際連線另執行 `node tests/live-weather.mjs`，使用固定臺北市座標。手動瀏覽可執行 `npm.cmd run preview`。驗收歸檔方式見 AGENTS.md。
 
 ## GitHub Pages 部署
 

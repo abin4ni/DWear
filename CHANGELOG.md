@@ -1,5 +1,13 @@
 # DWear 版本紀錄
 
+## 0.5.0-alpha.2 · 2026-12-21 · V0.5.0-B.1 本機待驗收
+
+- 基準 e430378。使用者已在 A 驗收真實 Google 登入。B.1 沿用登入流程、UI 和本機資料，不開啟同步。正式建置保留 Pages 路徑與既有環境設定，回歸改用獨立訪客建置。
+- 12 月 21 日核對使用者完成的 npm 安裝。@supabase/supabase-js 固定 2.120.1，移除 CDN 備援和 Vite 載入來源切換。保留原本的 PKCE、Session、Guest 與帳號資料邊界。
+- 新增 npm run test:sdk，以 Chrome 載入正式 dist，使用合成身分及攔截的 Auth 回應檢查 Google 授權參數、S256、單次換碼、工作階段恢復、到期更新與登出。原本 60 項另行執行。
+- 新增五表安全 migration、版本衝突與 tombstone、同帳號外鍵、Storage 限制、Dashboard 指南、目錄檢查及隔離測試專案專用權限工具。未對遠端執行任何操作。
+- 正式建置與 TypeScript 通過，60 組本機回歸通過。修正日誌截圖等待 Blob 圖片的時序。權限工具離線防誤用及來源檢查通過。未實測 PostgreSQL 執行、真實 RLS、Storage、新版 Google OAuth、實機 Safari 或真實天氣。
+
 ## 0.5.0-alpha.1 · 2026-12-20 · V0.5.0-A 本機待驗收
 
 - 從 50d0f40 接續。新增選用 Google 登入、訪客模式、PKCE 回傳處理、工作階段恢復與登出。選單使用姓名首字及 Cloud Sync · Not enabled。

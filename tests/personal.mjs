@@ -4,10 +4,10 @@ import { resolve, dirname } from 'node:path'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
-const out = resolve('../DWear.local/ProjectArchive/DWear/V0.5.0-A/.work/personal')
+const out = resolve('../DWear.local/ProjectArchive/DWear/V0.5.0-B.1/.work/personal')
 await mkdir(out, {recursive:true})
 const profile = await mkdtemp(resolve(out, 'test-profile-'))
-const server = await preview({ appType:'mpa', preview:{host:'127.0.0.1', port:4174} })
+const server = await preview({mode:'guest-test', appType:'mpa', preview:{host:'127.0.0.1', port:4174} })
 const base = server.resolvedUrls.local[0]
 const errors = [], results = []
 function pass(test) { results.push(test); console.log('PASS', test) }

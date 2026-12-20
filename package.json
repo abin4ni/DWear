@@ -1,16 +1,19 @@
 {
   "name": "dwear",
   "private": true,
-  "version": "0.5.0-alpha.1",
+  "version": "0.5.0-alpha.2",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node tests/smoke.mjs && node tests/personal.mjs && node tests/weather.mjs && node tests/journal.mjs && node tests/auth.mjs"
+    "test:sdk": "node tests/sdk.mjs",
+    "test:cloud": "node tests/cloud-permissions.mjs",
+    "test": "vite build --mode guest-test && node tests/smoke.mjs && node tests/personal.mjs && node tests/weather.mjs && node tests/journal.mjs && node tests/auth.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.120.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },
