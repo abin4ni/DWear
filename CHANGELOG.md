@@ -1,5 +1,13 @@
 # DWear 版本紀錄
 
+## 0.4.0 · 2026-12-20 · Personal Collection, Journal & Data Backup · 本機待驗收
+
+- 以 63d820a 為基準。Today 愛心依來源與完整衣物組合保存，Journal 的 Favorites 顯示日期、載入入口與缺件提示。Wear today 需確認才在裝置本機日期建立或取代一筆日誌。
+- Journal 加入月曆、快照預覽與編輯、刪除。Insights 統計個人紀錄、使用率、常穿與未穿衣物、最近日期。保留 Today、Wardrobe 的操作及品牌素材。
+- IndexedDB 從 v1 增量升至 v2。新增 favorites、journal 與歷史圖片索引，保留既有衣物與原圖。右上選單新增 Data & Backup，可匯出及完整還原 .dwear v1，含數量預覽、完整性檢查、覆蓋確認與失敗回復。
+- npm run build 含型別檢查與 npm test 均通過，52 項檢查涵蓋既有回歸及人工舊版資料、跨日、重啟、歷史保留、故障注入與還原。驗收資料固定在 D:\Github\DWear.local\ProjectArchive\DWear\V0.4.0。沒有新增依賴或修改部署流程。
+- 備份為未加密的本機檔案，不提供合併或雲端同步。尚待實機 Safari、iOS 下載與真實天氣連線驗證。完整結果見本版驗收包。
+
 ## 0.3.0 · 2026-12-20 · Weather Styling 與 Smart Random · 本機待驗收
 
 - 以 65d5d11 為基準，沿用 Today 天氣入口。支援 Auto 城市搜尋、主動定位、地點時區與日期、更新時間、快取與逾時。Manual 可用雙滑塊或鍵盤調整 −10 至 45°C。設定僅在 Apply 後生效。

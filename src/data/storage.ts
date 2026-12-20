@@ -1,7 +1,8 @@
-import type { Details, Garment, Piece } from './wardrobe'
+import { parts, piecesOf, serializeEntry, type Entry, type Favorite } from './history'
+import { demoPieces, type Details, type Garment, type Piece } from './wardrobe'
 
-const version = 1
-const stores = ['garments', 'images']
+const version = 2
+const stores = ['garments', 'images', 'favorites', 'journal']
 const imageKeys = ['originalRef', 'processedRef'] as const
 export type Photos = { original: Blob; processed: Blob }
 
@@ -16,6 +17,10 @@ function open() {
         const garments = db.createObjectStore('garments', { keyPath: 'id' })
         for (const key of imageKeys) garments.createIndex(key, key)
         db.createObjectStore('images')
+      }
+      if (event.oldVersion < 2) {
+        db.createObjectStore('favorites', { keyPath: 'key' })
+        db.createObjectStore('journal', { keyPath: 'date' }).createIndex('refs','refs',{multiEntry:true})
       }
     }
     request.onblocked = () => {
@@ -33,7 +38,7 @@ function open() {
 }
 
 // Queue dependent requests in IDB events. Resolve only after the whole transaction commits.
-async function transaction(mode: IDBTransactionMode, run: (items: IDBObjectStore, images: IDBObjectStore, abort: (reason: string) => void) => void) {
+export async function transaction(mode: IDBTransactionMode, run: (items: IDBObjectStore, images: IDBObjectStore, abort: (reason: string) => void) => void) {
   const db = await open()
   try {
     await new Promise<void>((resolve, reject) => {
@@ -54,26 +59,77 @@ async function transaction(mode: IDBTransactionMode, run: (items: IDBObjectStore
   } finally { db.close() }
 }
 
-export async function loadPieces(): Promise<Piece[]> {
-  let records: Garment[] = []
+export async function loadLibrary() {
+  let records: Garment[] = [], favorites: Favorite[] = [], journal: Entry[] = []
   const previews = new Map<string, Blob>()
   await transaction('readonly', (items, images, abort) => {
-    const all = items.getAll()
-    all.onsuccess = () => {
-      records = all.result
-      for (const key of new Set(records.map(item => item.processedRef))) {
-        const read = images.get(key)
-        read.onsuccess = () => {
-          if (!(read.result instanceof Blob)) return abort('A saved photo could not be read.')
-          previews.set(key, read.result)
-        }
+    function fetchPreview(key: string) {
+      const read = images.get(key)
+      read.onsuccess = () => {
+        if (!(read.result instanceof Blob)) return abort('A saved photo could not be read.')
+        previews.set(key, read.result)
       }
     }
+    const saved = items.transaction.objectStore('favorites').getAll()
+    saved.onsuccess = () => { favorites = saved.result }
+    const all = items.getAll()
+    all.onsuccess = () => { records = all.result }
+    const history = items.transaction.objectStore('journal').getAll()
+    history.onsuccess = () => {
+      journal = history.result
+      for (const key of new Set([...records.map(r=>r.processedRef),...journal.flatMap(e=>e.refs)])) fetchPreview(key)
+    }
   })
-  return records.sort((a,b) => b.createdAt - a.createdAt).map(item => ({ ...item, preview: previews.get(item.processedRef) }))
+  for (const entry of journal) for (const part of parts) {
+    const p = entry.outfit[part]
+    if (!p) continue
+    if (p.demo) p.processedRef = demoPieces.find(d=>d.id===p.id)!.processedRef
+    else p.preview = previews.get(p.processedRef)
+  }
+  return { favorites, journal, items: records.sort((a,b) => b.createdAt - a.createdAt)
+    .map(item => ({ ...item, preview: previews.get(item.processedRef) })) as Piece[] }
 }
 
-async function imageId(blob: Blob) {
+function release(items: IDBObjectStore, images: IDBObjectStore, key: string) {
+  const original = items.index('originalRef').count(key)
+  const processed = items.index('processedRef').count(key)
+  const history = items.transaction.objectStore('journal').index('refs').count(key)
+  history.onsuccess = () => {
+    if (!original.result && !processed.result && !history.result) images.delete(key)
+  }
+}
+
+export async function writeFavorite(row: Favorite, remove: boolean) {
+  await transaction('readwrite', items => {
+    const store = items.transaction.objectStore('favorites')
+    if (remove) store.delete(row.key)
+    else store.add(row)
+  })
+}
+
+export async function writeEntry(previous?: Entry, next?: Entry) {
+  await transaction('readwrite', (items, images, abort) => {
+    const store = items.transaction.objectStore('journal')
+    const date = previous?.date ?? next!.date
+    const read = store.get(date)
+    read.onsuccess = () => {
+      if (read.result?.updatedAt !== previous?.updatedAt) return abort('Journal changed in another tab. Reload before editing.')
+      if (next) {
+        for (const piece of piecesOf(next.outfit)) {
+          if (piece.demo || (previous && piecesOf(previous.outfit).some(p => p.id === piece.id && p.updatedAt === piece.updatedAt))) continue
+          const check = items.get(piece.id)
+          check.onsuccess = () => {
+            if (check.result?.updatedAt !== piece.updatedAt) abort('Clothing changed. Refresh and try again.')
+          }
+        }
+        store.put(serializeEntry(next))
+      } else store.delete(date)
+      for (const ref of previous?.refs ?? []) if (!next?.refs.includes(ref)) release(items,images,ref)
+    }
+  })
+}
+
+export async function imageId(blob: Blob) {
   const bytes = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())
   return Array.from(new Uint8Array(bytes), n => n.toString(16).padStart(2, '0')).join('')
 }
@@ -107,14 +163,7 @@ export async function mutatePiece(piece: Piece, details?: Details) {
         return
       }
       items.delete(piece.id)
-      for (const key of new Set([current.originalRef, current.processedRef])) {
-        // A shared blob may also be used in the opposite role by another item.
-        const original = items.index('originalRef').count(key)
-        const processed = items.index('processedRef').count(key)
-        processed.onsuccess = () => {
-          if (!original.result && !processed.result) images.delete(key)
-        }
-      }
+      for (const key of new Set([current.originalRef, current.processedRef])) release(items, images, key)
     }
   })
   return { ...piece, ...details, updatedAt }

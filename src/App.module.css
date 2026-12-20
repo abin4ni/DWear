@@ -13,9 +13,7 @@
 .header nav a[aria-current]::after { transform: scaleX(1); }
 .header nav a:not([aria-current]):hover::after { transform: scaleX(.45); }
 .tools { display: flex; align-items: center; gap: 1.5vw; justify-self: end; margin-right: -10px; }
-.journal { display: grid; justify-items: center; align-content: center; padding-bottom: 10vh; gap: 24px; }
-.journal p { color: var(--secondary); }
-.journal a { display: inline-flex; align-items: center; gap: 12px; height: 44px; border-bottom: 2px solid var(--accent); }
+.toast { position:fixed; z-index:12; bottom:18%; left:50%; transform:translateX(-50%); background:var(--ink); color:var(--on-ink); padding:12px 20px; border-radius:22px; width:max-content; max-width:90vw; }
 @media (max-width: 600px) and (orientation: portrait) {
   .header { padding: 0 6vw; grid-template-columns: 1fr auto; grid-template-rows: 1fr 46px; }
   .header nav { grid-row: 2; grid-column: span 2; gap: 0; justify-content: space-around; }

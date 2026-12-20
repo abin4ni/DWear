@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { Details, Piece } from './wardrobe'
-import { createPiece, loadPieces, mutatePiece, storageMessage, type Photos } from './storage'
+import { createPiece, loadLibrary, writeFavorite, writeEntry, mutatePiece, storageMessage, type Photos } from './storage'
+
+import type { Entry, Favorite } from './history'
 
 export function useWardrobe() {
+  const [favorites,setFavorites] = useState<Favorite[]>([])
+  const [journal,setJournal] = useState<Entry[]>([])
   const [items, setItems] = useState<Piece[]>([])
   const [attempt, retry] = useState(0)
   const [error, setError] = useState('')
@@ -11,8 +15,12 @@ export function useWardrobe() {
     let active = true
     setLoading(true)
     setError('')
-    loadPieces().then(rows => {
-      if (active) setItems(rows)
+    loadLibrary().then(rows => {
+      if (active) {
+        setItems(rows.items)
+        setFavorites(rows.favorites)
+        setJournal(rows.journal)
+      }
     }).catch(error => {
       if (active) setError(storageMessage(error, 'read your wardrobe'))
     }).finally(() => { if (active) setLoading(false) })
@@ -30,5 +38,13 @@ export function useWardrobe() {
     await mutatePiece(piece)
     setItems(list => list.filter(p => p.id !== piece.id))
   }
-  return { items, error, loading, save, remove, retry: () => retry(n => n + 1) }
+  async function star(row: Favorite, remove: boolean) {
+    await writeFavorite(row,remove)
+    setFavorites(list=>remove ? list.filter(f=>f.key!==row.key) : [row,...list])
+  }
+  async function log(previous?: Entry, next?: Entry) {
+    await writeEntry(previous,next)
+    setJournal(list=>[...(next ? [next] : []),...list.filter(e=>e.date!==previous?.date)])
+  }
+  return { items, favorites, journal, star, log, error, loading, save, remove, retry: () => retry(n => n + 1) }
 }

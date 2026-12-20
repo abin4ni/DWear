@@ -7,8 +7,9 @@ import styles from './Panel.module.css'
 
 const titles = { search: 'Find a piece', menu: 'DWear', favorites: 'Favorite outfits' }
 export type PanelName = keyof typeof titles
-export function Panel({ name, close, show, select, favorites, choose, source, pieces }: {
-  name: PanelName; close: () => void; show: (name: PanelName | 'add') => void; select: (piece: Piece) => void
+export function Panel({ name, close, show, select, favorites, unavailable, choose, source, pieces }: {
+  name: PanelName; close: () => void; show: (name: PanelName | 'add' | 'backup') => void; select: (piece: Piece) => void
+  unavailable: number
   pieces: Piece[]; source: Collection
   favorites: Look[]; choose: (index: number) => void
 }) {
@@ -33,12 +34,13 @@ export function Panel({ name, close, show, select, favorites, choose, source, pi
         </button>)}
       </>}
       {name === 'menu' && <>
-        <p>Daily Wear · {source === 'demo' ? 'Demo Collection' : 'My Wardrobe'} · v0.3.0</p>
+        <p>Daily Wear · {source === 'demo' ? 'Demo Collection' : 'My Wardrobe'} · v0.4.0</p>
         <button className={styles.entry} onClick={() => show('favorites')}>Favorite outfits ({favorites.length}) <Icon name="right" size={16}/></button>
         <button className={styles.entry} onClick={() => show('add')}>Add clothing <Icon name="add" size={17}/></button>
+        <button className={styles.entry} onClick={() => show('backup')}>Data &amp; Backup <Icon name="right" size={16}/></button>
       </>}
       {name === 'favorites' && <>
-        <p>{favorites.length ? 'Favorites last until you reload the page.' : 'Tap the heart on Today to keep a look for this session.'}</p>
+        <p>{unavailable ? unavailable+' unavailable · Review in Journal → Favorites.' : favorites.length ? 'Choose a saved look to load on Today.' : 'Tap the heart on Today to save a look.'}</p>
         {favorites.map(({ top, bottom, shoes, outerwear }, i) => <button className={styles.entry} key={top.id + bottom.id + shoes?.id + outerwear?.id} onClick={() => choose(i)}>
           <Photo piece={top} alt=""/><Photo piece={bottom} alt=""/>{shoes && <Photo piece={shoes} alt=""/>}{top.name} + {bottom.name}{outerwear && " + " + outerwear.name}
         </button>)}

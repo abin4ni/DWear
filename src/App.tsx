@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useWeather } from './weather/useWeather'
 import { useStyling } from './data/useStyling'
-import { demoPieces, ids, makePool, resolveLook, same, type Look, type LookIds, type Piece } from './data/wardrobe'
+import { demoPieces, ids, makePool, resolveLook, same, type Look, type Piece } from './data/wardrobe'
+import { favoriteKey, localDay, snapshot, type Entry, type Favorite } from './data/history'
+import { storageMessage } from './data/storage'
+import { RecordEditor } from './components/RecordEditor'
+import { Backup } from './components/Backup'
+import { Journal } from './pages/Journal'
 import { useWardrobe } from './data/useWardrobe'
 import { Icon } from './components/Icon'
 import { Panel, type PanelName } from './components/Panel'
@@ -22,17 +27,40 @@ function lastSource(): Collection {
 export function App() {
   const personal = useWardrobe()
   const [page, setPage] = useState(route)
-  const [panel, show] = useState<PanelName | 'add' | 'edit'>()
+  const [panel, show] = useState<PanelName | 'add' | 'edit' | 'backup'>()
   const [source, setSource] = useState(lastSource)
   const [selection, setSelection] = useState<Selection>({ category: 'All' })
   const weather = useWeather()
-  const [stars, setStars] = useState<LookIds[]>([])
+  const [wear,setWear] = useState<Entry>()
+  const [saving,setSaving] = useState(false)
+  const [message,setMessage] = useState('')
+  const stars = personal.favorites.filter(f=>f.source===source).sort((a,b)=>b.date.localeCompare(a.date))
   const pieces = source === 'demo' ? demoPieces : personal.items
   const pool = makePool(pieces)
   const styling = useStyling(pool, source, weather, page === 'Today')
   const { look } = styling
-  const favorites = stars.map(ref => resolveLook(pool, ref)).filter((l): l is Look => !!l)
-  const saved = look ? stars.some(star => same(star, ids(look))) : false
+  const favorites = stars.map(f => resolveLook(pool, f.ref)).filter((l): l is Look => !!l)
+  const saved = look ? stars.some(star => same(star.ref, ids(look))) : false
+  async function star(row:Favorite,remove:boolean) {
+    if (saving) return
+    setSaving(true)
+    try { await personal.star(row,remove) }
+    catch(err) { setMessage(storageMessage(err,'update favorites')) }
+    finally { setSaving(false) }
+  }
+  useEffect(()=>{
+    try {
+      if(sessionStorage.getItem('dwear.restored')) {
+        sessionStorage.removeItem('dwear.restored')
+        setMessage('Backup restored.')
+      }
+    } catch { /* Optional notification */ }
+  },[])
+  useEffect(()=>{
+    if(!message) return
+    const timer=setTimeout(()=>setMessage(''),5000)
+    return ()=>clearTimeout(timer)
+  },[message])
   const editing = panel === 'edit' ? personal.items.find(p => p.id === selection.id) : undefined
   const close = () => show(undefined)
   function switchTo(next: Collection) {
@@ -43,7 +71,7 @@ export function App() {
     try { localStorage.setItem(preference, next) } catch { /* Browsing still works without preferences. */ }
   }
   function choose(next: Look) {
-    styling.choose(next)
+    styling.recall(next)
     close()
     location.hash = '/today'
   }
@@ -59,8 +87,6 @@ export function App() {
     }
   }
   function forget(id: string) {
-    const uses = (ref: LookIds) => ref.top === id || ref.bottom === id || ref.shoes === id || ref.outerwear === id
-    setStars(list => list.filter(ref => !uses(ref)))
     styling.forget(id)
   }
   useEffect(() => {
@@ -93,15 +119,22 @@ export function App() {
     </header>
     {page === 'Wardrobe' && <Wardrobe key={source} {...controls} pieces={pieces} selection={selection} onChange={setSelection} edit={edit} choose={choose}/>}
     {page === 'Today' && <Today key={source} {...controls} look={look} weather={weather} saved={saved}
+      pending={saving || personal.loading || !!personal.error}
+      onWear={() => {
+        if(look) setWear(snapshot(localDay(),look,weather.settings.mode==='Manual'||weather.current?weather.settings:null))
+      }}
       toggleSaved={() => {
-        if (look) setStars(saved ? stars.filter(item => !same(item, ids(look))) : [ids(look), ...stars])
+        if (!look) return
+        const ref=ids(look)
+        void star({key:favoriteKey(source,ref),source,ref,date:localDay()},saved)
       }}/>}
-    {page === 'Journal' && <main className={styles.journal}>
-      <h1><em>My</em> Journal</h1>
-      <p>Outfit history is coming soon.</p>
-      <a href="#/today">Try today’s look <Icon name="right" size={16}/></a>
-    </main>}
-    {panel === 'add' || panel === 'edit' ? <Editor current={editing} close={close}
+    {page === 'Journal' && <Journal items={personal.items} source={source} change={switchTo} entries={personal.journal}
+      favorites={stars} choose={choose} remove={f=>void star(f,true)} log={personal.log} busy={saving}
+      error={personal.error} retry={personal.retry} loading={personal.loading}/>}
+    {wear && <RecordEditor wear entry={wear} previous={personal.journal.find(e=>e.date===wear.date)} pieces={pieces}
+      close={()=>setWear(undefined)} save={async (previous,next)=>{ await personal.log(previous,next); setMessage('Saved to Journal.') }}/>}
+    {message && <button className={styles.toast} role="status" onClick={()=>setMessage('')}>{message}</button>}
+    {panel === 'backup' ? <Backup close={close}/> : panel === 'add' || panel === 'edit' ? <Editor current={editing} close={close}
       category={selection.category === 'All' ? 'Tops' : selection.category}
       save={async (details, photos) => {
         const item = await personal.save(details, editing, photos)
@@ -116,6 +149,6 @@ export function App() {
         setSelection({ category: 'All' })
         close()
       }}/> : panel && <Panel key={panel} name={panel} pieces={pieces} source={source} show={show}
-        close={close} favorites={favorites} choose={i => choose(favorites[i])} select={focus}/>}
+        close={close} unavailable={stars.length-favorites.length} favorites={favorites} choose={i => choose(favorites[i])} select={focus}/>}
   </>
 }

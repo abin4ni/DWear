@@ -9,12 +9,15 @@ export type Settings = {
   auto?: Forecast
 }
 const key = 'dwear.weather.v1'
+export function validSettings(s: Settings) {
+  return !!s && ['Manual','Auto'].includes(s.mode) && [-3,0,3].includes(s.offset) && typeof s.enabled === 'boolean' &&
+    Number.isInteger(s.manual?.low) && Number.isInteger(s.manual.high) && s.manual.low >= -10 &&
+    s.manual.high <= 45 && s.manual.low <= s.manual.high && (s.auto === undefined || validForecast(s.auto))
+}
 function load(): Settings {
   try {
     const s: Settings = JSON.parse(localStorage.getItem(key) || 'null')
-    if (s && ['Manual','Auto'].includes(s.mode) && [-3,0,3].includes(s.offset) && typeof s.enabled === 'boolean' &&
-      Number.isInteger(s.manual.low) && Number.isInteger(s.manual.high) && s.manual.low >= -10 &&
-      s.manual.high <= 45 && s.manual.low <= s.manual.high && (!s.auto || validForecast(s.auto))) return s
+    if (validSettings(s)) return s
   } catch { /* Use unconfigured weather when local storage is unavailable. */ }
   return { mode: 'Auto', manual: { low: 18, high: 26 }, offset: 0, enabled: false }
 }

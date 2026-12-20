@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { createServer, preview } from 'vite'
 
-const out = '.local/v0.3.0/weather'
+const out = '../DWear.local/ProjectArchive/DWear/V0.4.0/.work/weather'
 await mkdir(out,{recursive:true})
 const results=[], errors=[]
 function pass(name) { results.push(name); console.log('PASS',name) }

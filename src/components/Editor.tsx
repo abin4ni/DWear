@@ -77,7 +77,7 @@ export function Editor({ current, category, close, save, remove }: Props) {
         <button type="button" className="icon" disabled={busy} onClick={exit} aria-label="Close"><Icon name="close"/></button>
       </div>
       {confirm && <>
-        <p className={styles.warning}>{confirm === 'delete' ? 'Remove “' + current?.name + '” and its photos from this wardrobe? This cannot be undone.' : 'Your changes have not been saved.'}</p>
+        <p className={styles.warning}>{confirm === 'delete' ? 'Remove “' + current?.name + '” permanently? Journal entries keep their saved images. Favorites using this piece will become unavailable.' : 'Your changes have not been saved.'}</p>
         <div className={styles.footer}>
           <button type="button" disabled={busy} onClick={exit}>Cancel</button>
           <button type="button" disabled={busy} className={styles.primary} onClick={() => confirm === 'delete' ? void perform(true) : close()}>

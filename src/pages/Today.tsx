@@ -8,7 +8,8 @@ import { Outfit } from '../components/Outfit'
 import { Icon, RandomButton } from '../components/Icon'
 import styles from './Today.module.css'
 
-export function Today({ look, styling, weather, saved, toggleSaved, source, change, pool, loading, error, retry, onAdd }: CollectionProps & {
+export function Today({ look, styling, weather, saved, toggleSaved, source, change, pool, loading, error, retry, onAdd, pending, onWear }: CollectionProps & {
+  pending: boolean; onWear: ()=>void
   look?: Look; weather: Weather; saved: boolean; toggleSaved: () => void
 }) {
   const { locks: locked, toggle, canRandom } = styling
@@ -49,9 +50,10 @@ export function Today({ look, styling, weather, saved, toggleSaved, source, chan
           look.outerwear ? '+ ' + look.outerwear.name + ' · Only one look available' : 'Add more available pieces for a new look.') : note}
       </span>}
       <RandomButton label="Random outfit" disabled={!canRandom} onClick={styling.random}/>
-      <button className="circle" aria-pressed={saved} aria-label="Favorite outfit" title="Favorites last until reload" onClick={toggleSaved}>
+      <button className="circle" disabled={pending} aria-pressed={saved} aria-label="Favorite outfit" title={saved?'Remove favorite':'Save favorite'} onClick={toggleSaved}>
         <Icon name="heart" filled={saved}/>
       </button>
+      <button className={styles.wear} disabled={pending} onClick={onWear}>Wear today</button>
     </div>
     </>}
   </main>

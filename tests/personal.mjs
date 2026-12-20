@@ -4,7 +4,7 @@ import { resolve, dirname } from 'node:path'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
-const out = resolve('.local/v0.3.0/personal')
+const out = resolve('../DWear.local/ProjectArchive/DWear/V0.4.0/.work/personal')
 await mkdir(out, {recursive:true})
 const profile = await mkdtemp(resolve(out, 'test-profile-'))
 const server = await preview({ appType:'mpa', preview:{host:'127.0.0.1', port:4174} })
@@ -239,7 +239,7 @@ try {
   await click('Save to wardrobe')
   await selected('Cocoa knit')
   const first=await dbState()
-  assert.equal(first.version,1)
+  assert.equal(first.version,2)
   assert.equal(first.keys.length,2)
   assert.equal(first.rows[0].demo,false)
   assert.deepEqual(first.rows[0].tags,['travel','週末'])

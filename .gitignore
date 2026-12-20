@@ -64,6 +64,8 @@ wardrobe-data/
 *.idb
 *.idbexport
 dwear-export*
+*.dwear
+DWear-backup-*
 wardrobe-export*
 *.tiff
 *.bmp

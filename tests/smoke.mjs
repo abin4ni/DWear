@@ -13,7 +13,7 @@ const devices = [
   ['tablet', 1024, 768],
 ]
 const errors = []
-const output = '.local/v0.3.0/demo'
+const output = '../DWear.local/ProjectArchive/DWear/V0.4.0/.work/demo'
 await mkdir(output, { recursive: true })
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome' })
 // Pages only serves files. Disable Vite's SPA fallback so bad paths cannot pass.
@@ -147,7 +147,7 @@ try {
     assert.notEqual((await images())[0], before[0])
     await click('Favorite outfit')
     await nav('Journal')
-    await page.getByText('Outfit history is coming soon.').waitFor()
+    await page.getByRole('group',{name:'Journal views'}).waitFor()
     await click('Menu')
     await click('Favorite outfits (1)')
     await page.getByRole('dialog').locator('button:has(img)').click()

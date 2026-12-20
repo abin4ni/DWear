@@ -10,6 +10,11 @@
 .right button[aria-pressed=true] { color: var(--ink); background: var(--surface); }
 .actions { position: absolute; bottom: 4.7%; display: flex; justify-content: center; align-items: center; gap: 16px; width: 100%; }
 .actions button:first-of-type { background: var(--ink); color: var(--on-ink); min-height: 50px; min-width: 158px; }
+.wear { min-height:44px; font-size:15px; font-weight:600; text-decoration:underline 2px var(--accent); text-underline-offset:6px; }
+@media (max-width:380px) {
+  .actions { gap:8px; }
+  .actions button:first-of-type { min-width:122px; }
+}
 .notice { max-width: 90%; white-space: nowrap; overflow:hidden; text-overflow:ellipsis; position: absolute; top: calc(100% + 5px); color: var(--secondary); font-size: 12px; text-align: center; }
 @media (max-width: 950px) and (orientation: portrait), (max-width: 740px) {
   .styling { width: min(88vw, 56vh); height: 60%; top: 22%; }

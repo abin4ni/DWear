@@ -1,5 +1,11 @@
 # DWear 參考素材
 
+## V0.4.0 · 2026-12-20 · Journal 與本機資料
+
+- 依本版需求沿用既有標題、對話框、品牌色及示範衣物。Calendar 使用本機日期與原生按鈕。Favorites 使用來源選擇器與 Photo，Journal 使用 Outfit 及獨立外套縮圖。Insights 僅依穿著快照計算。
+- Data & Backup 由內建 Blob、Web Crypto、IndexedDB 與原生檔案選擇器實作。格式及限制見 README。未新增 ZIP、圖表或日期套件。
+- 驗收截圖採用專案公開圖與人工資料。驗收根目錄為 D:\Github\DWear.local\ProjectArchive\DWear。
+
 ## 已採用 · V0.1
 
 | 素材 | 觀察與採用範圍 |

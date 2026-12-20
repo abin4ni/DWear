@@ -3,7 +3,7 @@ import { changePiece, ids, initialLook, resolveLook, same, type Look, type LookI
 import { layer, recommend } from './styling'
 import type { Weather } from '../weather/useWeather'
 
-type Choice = { key: string; ref: LookIds }
+type Choice = { key: string; ref: LookIds; exact?: boolean }
 function remembered(key: string, storage: string): Choice | undefined {
   try {
     const saved = JSON.parse(localStorage.getItem(storage) || 'null')
@@ -24,11 +24,11 @@ export function useStyling(pool: Pool, source: string, weather: Weather, onToday
   const old = resolveLook(pool, active?.ref)
   const base = locks.length && active?.key !== key ? undefined : resolveLook(pool, stored?.ref)
   const initial = base ?? (climate || locks.length ? recommend(pool, climate, old, locks) : initialLook(pool,2))
-  const look = initial && layer(pool,{ ...initial, shoes: initial.shoes ?? pool.shoes[0] },climate)
+  const look = base && stored?.exact ? base : initial && layer(pool,{ ...initial, shoes: initial.shoes ?? pool.shoes[0] },climate)
   const ref = look && ids(look)
   useEffect(() => {
     if (!ref || !onToday) return
-    const next = { key, ref }
+    const next = { key, ref, exact: base && stored?.exact ? true : undefined }
     if (active?.key !== key || !same(active.ref, ref)) setActive(next)
     if (climate) {
       try { localStorage.setItem(storage, JSON.stringify(next)) } catch { /* session only */ }
@@ -39,6 +39,10 @@ export function useStyling(pool: Pool, source: string, weather: Weather, onToday
     const chosen = { ...next }
     if (look) for (const slot of locks) chosen[slot] = look[slot]
     setActive({ key, ref: ids(layer(pool,chosen,climate)) })
+  }
+  function recall(next: Look) {
+    setLocks([])
+    setActive({key, ref: ids(next), exact:true})
   }
   function forget(id: string) {
     if (active && Object.values(active.ref).includes(id)) setActive(undefined)
@@ -72,7 +76,7 @@ export function useStyling(pool: Pool, source: string, weather: Weather, onToday
     const next = recommend(pool,climate,look,locks,used,true)
     if (next && canRandom) choose(next)
   }
-  return { look, choose, reset, forget, picks, randomPick, random, locks, canRandom, canRandomPick: used.length > 2,
+  return { look, recall, choose, reset, forget, picks, randomPick, random, locks, canRandom, canRandomPick: used.length > 2,
     toggle: (slot: Slot) => setLocks(locks.includes(slot) ? locks.filter(s => s !== slot) : [...locks,slot]),
     step: (slot: Slot, delta: number) => { if (look) choose(changePiece(pool,look,slot,delta)) },
   }
