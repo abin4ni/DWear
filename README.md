@@ -1,6 +1,6 @@
 # DWear · Daily Wear
 
-個人數位衣櫥的本機示範版。V0.1.0 預設進入 Wardrobe，使用 11 件示範服裝與 1 雙搭配用白鞋。沒有帳號、遠端資料庫或外部 API，所有互動狀態在重新整理後重設。
+V0.2.0 可將衣物照片存入瀏覽器，依分類、標籤搜尋及隨機搭配。初次開啟顯示 Demo Collection（11 件服裝與 1 雙鞋），可在標題下方切換 My Wardrobe。第一次儲存衣物就會切到自己的衣櫥。兩個來源獨立，記住上次選擇。
 
 ## 啟動
 
@@ -15,10 +15,19 @@ npm.cmd run dev
 
 ## 使用
 
-1. 在 Wardrobe 左右拖曳或滑動，點箭頭、圓點或兩側衣物也可切換。鍵盤聚焦衣架或箭頭後可按左右鍵。底部分類會同步更新可選衣物。搜尋支援英文名稱、顏色與分類。
-2. 寬螢幕左右各有一組 Daily Pick，按 Random 可獨立換裝。點擊整套可帶入 Today。直向平板和手機以主衣物為優先。
-3. Today 可單獨切換或鎖住上衣與下身。Random 只變更未鎖定的位置。按愛心後可從右上選單找回這次瀏覽收藏的搭配。
-4. 加號目前顯示功能說明。天氣與溫度僅預留位置。Journal 只有路由與空白狀態。
+1. 按 Wardrobe 的 ＋。選擇或拖放一張 JPEG、PNG、WebP 或瀏覽器可解碼的 HEIC／HEIF（上限 25 MiB）。觸控裝置可按 Take photo，實際選項由系統提供。若 HEIC 無法解碼，請先匯出 JPEG 或 PNG。
+2. 在 Original 查看原圖。Crop 可拖曳四角與選取範圍，也可聚焦角點後以方向鍵微調，按 Apply crop 套用。素色背景可試 Remove background 並調整容差。Result 顯示儲存效果。若邊緣不理想，取消勾選可保留裁切，Use original 會重設裁切和去背，也可直接換成透明圖片。
+3. 按 Next 選分類，按需填寫名稱、次分類、顏色、袖長、保暖程度與逗號分隔的標籤，按 Save to wardrobe。預設 Medium 與 Available。關閉未儲存的編輯會先詢問。
+4. 滑動、拖曳、箭頭、圓點或鍵盤左右鍵可切換。按中央個人衣物或名稱可查看、編輯、標記 Laundry 或確認刪除。搜尋限定目前來源，支援名稱、顏色、分類、狀態及標籤。
+5. Today 需要至少一件可用上身（Tops 或 Outerwear）和一件 Bottoms。鞋子可選。Laundry 不參與搭配。只有一套時仍可查看，有其他組合才能 Random。寬螢幕兩側 Daily Pick 可各自換裝並帶入 Today。上身與下身可分別鎖定。收藏只在本次頁面有效，受刪除、改分類或送洗影響的組合會移除。
+6. Journal 僅保留入口，天氣為預留位置。
+
+## 照片與儲存範圍
+
+- 照片在瀏覽器內解碼與處理。工作圖最長邊 1280 px，維持比例，不放大小圖。預覽以 WebP 品質 0.86 編碼，不支援時由瀏覽器回退 PNG。原始檔獨立保留，可能帶有拍攝位置等中繼資料。平色去背的限制見[參考與評估](COMPONENT_REFERENCES.md)。
+- IndexedDB `dwear-wardrobe` schema v1 以 `garments` 存 UUID、分類屬性、狀態、建立與更新時間及原圖／結果鍵。`images` 以 SHA-256 為鍵存 Blob。一次交易寫入，完全相同的內容重用。刪除時透過兩個索引確認最後一筆參照消失才清除圖片。啟動只讀處理圖與衣物資訊。升級在 `onupgradeneeded` 依舊版本逐步執行。多分頁修改衝突請先重新整理。
+- localStorage 只存衣櫥來源偏好。資料跟隨同一個瀏覽器設定檔與 origin（協定、主機、連接埠）。開發、預覽及正式站的衣櫥各自獨立。同一個 GitHub Pages 網域的其他路徑共用 origin，路徑無法提供私密隔離。請使用 HTTPS 或 localhost／127.0.0.1。
+- 沒有同步、雲端備份或資料匯出。保留相簿原檔。清除網站資料、無痕瀏覽結束或瀏覽器回收空間都可能使衣櫥消失。讀取受阻請允許網站儲存後按 Retry，容量不足請先釋放空間再試。
 
 ## 建置與本機驗收
 
@@ -28,7 +37,7 @@ npm.cmd run build
 npm.cmd test
 ```
 
-Build 會再執行 TypeScript 檢查。測試以 playwright-core 啟動已安裝的 Chrome 和一次性的 Vite preview，讀取最新 dist/，測試結束會關閉測試服務。若使用 Edge，可先設定 `$env:BROWSER_CHANNEL = 'msedge'`。截圖輸出至 .local/screenshots/。若要手動瀏覽已建置版本，執行 `npm.cmd run preview`。
+Build 包含 TypeScript 檢查。測試以 playwright-core 啟動已安裝的 Chrome 和臨時 Vite preview，讀取最新 dist/，結束後關閉測試服務。若使用 Edge，可先設定 `$env:BROWSER_CHANNEL = 'msedge'`。示範版截圖在 .local/screenshots/。個人衣櫥測試在 .local/v0.2/ 使用獨立瀏覽器設定檔與公開示範圖，重啟 Chrome 驗證資料後清除測試設定檔，留下截圖與 personal-results.json。手動瀏覽可執行 `npm.cmd run preview`。
 
 ## GitHub Pages 部署
 
@@ -45,11 +54,12 @@ Build 會再執行 TypeScript 檢查。測試以 playwright-core 啟動已安裝
 | --- | --- |
 | src/App.tsx、src/main.tsx | 初始化、共用導覽、雜湊路由、選取與收藏狀態 |
 | src/pages/ | Wardrobe 與 Today 的畫面與樣式 |
-| src/components/ | Rack、Pick、Outfit、Panel、Icon 和各自樣式 |
-| src/data/wardrobe.ts | 示範資料、分類、循環切換與隨機搭配 |
+| src/components/ | 衣架、搭配、來源切換、圖片預覽、裁切與編輯對話框 |
+| src/data/ | 衣物型別、示範資料、搭配規則、IndexedDB 及狀態管理 |
+| src/images/ | 檔案檢查、解碼、縮放、裁切、壓縮與去背 Worker |
 | src/styles/ | 共用色彩、間距、陰影、動態與斷點 |
 | public/brand/、public/demo/ | 已確認的透明 Logo 與示範 WebP |
-| tests/smoke.mjs | 本機瀏覽器驗收 |
+| tests/smoke.mjs、tests/personal.mjs | 既有功能回歸、個人衣櫥與儲存錯誤情境 |
 | .local/ | 僅限本機的參考圖、測試截圖，Git 排除 |
 
 只把可公開的靜態素材放進 public/。Vite 會將該資料夾複製到 dist/，即使檔案被 Git 忽略也一樣。私人資料與金鑰不得放入公開素材或前端程式。

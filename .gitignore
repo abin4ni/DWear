@@ -42,6 +42,15 @@ coverage/
 .DS_Store
 Thumbs.db
 test-results/
+# Local review evidence, including accidental copies from the external archive
+/ProjectArchive/
+/review/
+/Screenshots/
+/TestResults/
+/ReleaseNotes/
+/V[0-9]*.[0-9]*.[0-9]*/
+/changes.txt
+/personal-results.json
 playwright-report/
 private/
 uploads/
@@ -51,6 +60,15 @@ photos/
 personal/
 user-photos/
 wardrobe-data/
+*.indexeddb
+*.idb
+*.idbexport
+dwear-export*
+wardrobe-export*
+*.tiff
+*.bmp
+*.dng
+*.raw
 backups/
 *.sqlite*
 *.db
@@ -61,7 +79,7 @@ backups/
 *.[pP][nN][gG]
 *.[wW][eE][bB][pP]
 *.[aA][vV][iI][fF]
-*.heif
+*.[hH][eE][iI][fF]
 *.gif
 *.mp4
 !public/demo/charcoal.webp

@@ -1,14 +1,14 @@
 {
   "name": "dwear",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node tests/smoke.mjs"
+    "test": "node tests/smoke.mjs && node tests/personal.mjs"
   },
   "dependencies": {
     "react": "^19.2.0",

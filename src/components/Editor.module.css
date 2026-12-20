@@ -1,0 +1,73 @@
+.editor {
+  width: min(474px, 94vw); max-height: 92vh; max-height: 92dvh; overscroll-behavior: contain;
+}
+.inner { padding: 18px 24px 22px; }
+.inner h2 { line-height: 1.15; }
+.inner button { min-height: 44px; font-size: 15px; font-weight: 600; }
+.inner button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.inner [role="alert"], .danger { color: var(--danger); }
+.inner [role="alert"], .warning { font-size: 15px; overflow-wrap: anywhere; line-height: 1.45; margin-top: 12px; }
+.photoEditor { margin-top: 12px; }
+.photoEditor[data-dragging=true] { outline: 2px solid var(--focus); outline-offset: 4px; }
+.drop {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 9px; width: 100%; height: clamp(150px, 28vh, 236px); border: 1px dashed var(--muted);
+  border-radius: 10px; background: var(--surface);
+}
+.drop:hover { background: var(--on-ink); }
+.drop svg { background: var(--accent); width: 46px; height: 46px; padding: 10px; border-radius: 50%; margin-bottom: 6px; }
+.drop strong { font-size: 18px; }
+.drop small { color: var(--secondary); font-weight: 400; font-size: 14px; }
+.hint, .note { font-size: 13px; text-align: center; color: var(--secondary); line-height: 1.45; margin: 10px 0; }
+.note { font-size: 12px; margin-bottom: 0; }
+.stage {
+  height: clamp(180px, 34vh, 312px); display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; overflow: hidden;
+  background: repeating-conic-gradient(#e8e3da 0 25%, #f8f6f2 0 50%) 0 0 / 20px 20px; border-radius: 10px;
+}
+.stage > img { width: 100%; height: clamp(180px, 34vh, 312px); object-fit: contain; }
+.frame { position: relative; max-width: 100%; user-select: none; -webkit-user-select: none; }
+.frame img { display: block; max-height: clamp(180px, 34vh, 312px); max-width: 100%; object-fit: contain; }
+.rect { position: absolute; border: 2px solid var(--accent); box-shadow: 0 0 0 500px #211d1660; touch-action: none; cursor: move; }
+.rect button { width: 40px; min-height: 40px; touch-action: none; position: absolute; cursor: grab; }
+.rect button::before { content: ''; display: block; width: 15px; height: 15px; margin: auto; background: var(--on-ink); border-radius: 50%; box-shadow: 0 0 0 2px var(--ink); }
+.actions, .footer, .background, .camera, .tabs, .summary, .primary, .background label {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.footer { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 12px; }
+.camera { margin-right: auto; justify-content: center; }
+.camera:only-child { margin: auto; }
+.primary { justify-content: center; padding: 0 22px; background: var(--ink); color: var(--on-ink); border-radius: var(--pill); }
+.tabs { justify-content: center; margin-bottom: 10px; }
+.tabs button { flex: 1; color: var(--secondary); font-weight: 400; }
+.tabs button[aria-pressed=true] { color: var(--ink); font-weight: bold; box-shadow: inset 0 -3px var(--accent); }
+.background { margin-top: 8px; font-weight: 600; font-size: 14px; }
+.background label { min-height: 44px; cursor: pointer; }
+.background input { accent-color: var(--ink); margin: 0; width: 20px; height: 20px; }
+.background input[type=range] { width: 30%; height: 32px; }
+.form fieldset { border: 0; margin: 14px 0 0; padding: 0; min-width: 0; }
+.form label { display: grid; gap: 6px; min-width: 0; color: var(--secondary); font-size: 13px; font-weight: 600; }
+.summary img { width: 76px; height: 84px; object-fit: contain; }
+.summary label { flex: 1; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; margin: 14px 0; }
+.form input, .form select {
+  color: var(--ink); font-family: inherit; font-weight: 400; font-size: 16px;
+  width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface);
+  padding: 0 10px; height: 44px;
+}
+.form input::placeholder { color: var(--secondary); }
+.form select:disabled { opacity: .6; }
+@media (max-width: 480px) {
+  .inner { padding: 12px 16px 18px; }
+  .inner h2 { font-size: 23px; }
+  .fields { gap: 12px 8px; }
+  .primary { padding-inline: 15px; }
+  .inner button { font-size: 14px; }
+  .rect button { min-height: 40px; }
+  .stage, .stage > img { height: clamp(175px, 31vh, 258px); }
+  .frame img { max-height: clamp(175px, 31vh, 258px); }
+}
+@media (hover: hover) and (pointer: fine) {
+  .camera { display: none; }
+  .footer:has(.camera:only-child) { display: none; }
+  .primary { margin-left: auto; }
+}

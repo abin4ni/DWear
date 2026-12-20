@@ -1,5 +1,6 @@
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
-import { photo, wrap, type Piece } from '../data/wardrobe'
+import { Photo } from './Photo'
+import { wrap, type Piece } from '../data/wardrobe'
 import { Icon } from './Icon'
 import styles from './Rack.module.css'
 
@@ -44,8 +45,8 @@ function placement(offset: number, count: number) {
   } as CSSProperties
 }
 
-type RackProps = { items: Piece[]; selected: Piece; select: (item: Piece) => void }
-export function Rack({ items, selected, select }: RackProps) {
+type RackProps = { items: Piece[]; selected: Piece; select: (item: Piece) => void; edit: (item: Piece) => void }
+export function Rack({ items, selected, select, edit }: RackProps) {
   const index = items.indexOf(selected)
   const step = (delta: number) => select(items[wrap(index + delta, items.length)])
   const [drag, setDrag] = useState(0)
@@ -90,13 +91,15 @@ export function Rack({ items, selected, select }: RackProps) {
         if (Math.abs(offset) > 5) return null
         return <button key={item.id} className={styles.garment} data-depth={Math.abs(offset)} style={placement(offset, items.length)}
           aria-label={item.name} aria-pressed={!offset} tabIndex={offset === 0 ? 0 : -1}
-          onClick={event => { if (!moved.current || event.detail === 0) select(item) }}>
+          onClick={event => { if (!moved.current || event.detail === 0) offset ? select(item) : edit(item) }}>
           <Hanger/>
-          <img src={photo(item.id)} alt="" draggable={false}/>
+          <Photo piece={item} alt=""/>
         </button>
       })}
     </div>
+    {items.length > 1 && <>
     <button className={'circle ' + styles.prev} aria-label="Previous piece" onClick={() => step(-1)}><Icon name="left"/></button>
     <button className={'circle ' + styles.next} aria-label="Next piece" onClick={() => step(1)}><Icon name="right"/></button>
+    </>}
   </section>
 }

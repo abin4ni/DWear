@@ -13,6 +13,19 @@
 
 影片僅分析畫面，沒有逐格量測轉場或處理音訊。保留原始參考檔於本機或使用者原存放位置，不納入版本庫。
 
+## V0.2.0 · 影像與儲存評估 · 2026-12-20
+
+| 方案 | 評估與決定 |
+| --- | --- |
+| [IMG.LY background-removal-js](https://github.com/imgly/background-removal-js) 與 [Web 套件文件](https://github.com/imgly/background-removal-js/blob/main/packages/web/README.md) | 未採用。套件標示 AGPL-3.0，商用整合需確認授權義務及模型權重條款，其他授權可洽原廠。Web 文件列出約 40 MB、80 MB 的模型，預設另取 WASM 與模型資產，可自行託管。需另評估首載流量、推論記憶體與授權。 |
+| [ONNX Runtime Web](https://onnxruntime.ai/docs/get-started/with-javascript/web.html) | 未採用。Chrome、Safari、iOS 的運算後端支援有別。不能假設裝置均可用 WebGPU 或具備跨來源隔離以啟用多執行緒。未在手機上執行模型或量測推論時間。 |
+| [Canvas 編碼](https://developer.mozilla.org/en-US/docs/Web/API/HTMLCanvasElement/toBlob) 與 [Web Worker](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers) | 已採用。自寫演算法從邊緣取樣，以各通道中位數估計背景，依容差搜尋四向相連區域並調整透明度。沒有第三方去背程式、模型、商用服務、金鑰或外站下載。Vite 將 Worker 同站打包到 /DWear/assets/。WebP 不支援時原生編碼回退 PNG。 |
+| [IndexedDB 與瀏覽器儲存配額](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria) | 已採用。一般模式關閉重開可保留，實際保留時間與容量由瀏覽器及裝置決定。原圖不送至 GitHub 或第三方服務。 |
+
+建議在對比明顯的單色背景拍攝，四周保留背景。圖案、相近色、陰影、封閉孔洞或主體貼邊可能造成殘留或誤刪。邊緣不一致、結果幾乎全空、Worker 失敗或超時會提示並回到未去背的預覽，可還原或上傳透明圖。
+
+工作圖最大 1280 × 1280。此時 Worker 的 RGBA、佇列與訪問標記陣列合計約 14.1 MiB，另有解碼、畫布和預覽記憶體。原圖在縮小前仍需解碼，25 MiB 的檔案限制無法保證手機尖峰記憶體用量。Chrome 本機正式建置測試通過，Safari、iOS 實機、原生 HEIC 成功解碼與相機權限仍需驗收。
+
 ## 新參考收錄方式
 
 記錄來源、日期、觀察到的互動、適用裝置、預期改善和驗收方式。先標示為候選，經使用者確認才調整目前架構。
