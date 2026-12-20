@@ -4,6 +4,7 @@
 }
 .pick[data-side="0"] { left: 1%; }
 .pick[data-side="1"] { right: 1%; }
+.coat { display:block; margin-top: 6px; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--secondary); }
 .view { height: 71%; width: 86%; margin-bottom: 8%; transition: transform .35s var(--ease); }
 .pick::before {
   content: ''; position: absolute; width: 55%; height: 46%; top: 21%; right: 0;

@@ -13,7 +13,7 @@ const devices = [
   ['tablet', 1024, 768],
 ]
 const errors = []
-const output = '.local/screenshots'
+const output = '.local/v0.3.0/demo'
 await mkdir(output, { recursive: true })
 const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'chrome' })
 // Pages only serves files. Disable Vite's SPA fallback so bad paths cannot pass.

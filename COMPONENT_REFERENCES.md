@@ -26,6 +26,12 @@
 
 工作圖最大 1280 × 1280。此時 Worker 的 RGBA、佇列與訪問標記陣列合計約 14.1 MiB，另有解碼、畫布和預覽記憶體。原圖在縮小前仍需解碼，25 MiB 的檔案限制無法保證手機尖峰記憶體用量。Chrome 本機正式建置測試通過，Safari、iOS 實機、原生 HEIC 成功解碼與相機權限仍需驗收。
 
+## V0.3.0 · 天氣來源與推薦規則 · 2026-12-20
+
+- [Open-Meteo 預報](https://open-meteo.com/en/docs) 取 timezone=auto、forecast_days=1 及每日 temperature_2m_min、temperature_2m_max、weather_code。依日期與時區驗證資料。圖示依 WMO 天氣碼分組。
+- [Open-Meteo 城市搜尋](https://open-meteo.com/en/docs/geocoding-api) 使用 GeoNames 地名。設定視窗標示來源並連回 Open-Meteo。使用[免費非商用條款](https://open-meteo.com/en/terms)，商業化前須重新確認授權。
+- src/data/styling.ts 集中七段溫度、低溫與 8°C 溫差規則。門檻與舒適度修正是本產品的初始搭配假設，預報服務僅提供天氣資料。
+
 ## 新參考收錄方式
 
 記錄來源、日期、觀察到的互動、適用裝置、預期改善和驗收方式。先標示為候選，經使用者確認才調整目前架構。

@@ -33,14 +33,14 @@ export function Panel({ name, close, show, select, favorites, choose, source, pi
         </button>)}
       </>}
       {name === 'menu' && <>
-        <p>Daily Wear · {source === 'demo' ? 'Demo Collection' : 'My Wardrobe'} · v0.2.0</p>
+        <p>Daily Wear · {source === 'demo' ? 'Demo Collection' : 'My Wardrobe'} · v0.3.0</p>
         <button className={styles.entry} onClick={() => show('favorites')}>Favorite outfits ({favorites.length}) <Icon name="right" size={16}/></button>
         <button className={styles.entry} onClick={() => show('add')}>Add clothing <Icon name="add" size={17}/></button>
       </>}
       {name === 'favorites' && <>
         <p>{favorites.length ? 'Favorites last until you reload the page.' : 'Tap the heart on Today to keep a look for this session.'}</p>
-        {favorites.map(({ top, bottom, shoes }, i) => <button className={styles.entry} key={top.id + bottom.id + shoes?.id} onClick={() => choose(i)}>
-          <Photo piece={top} alt=""/><Photo piece={bottom} alt=""/>{shoes && <Photo piece={shoes} alt=""/>}{top.name} + {bottom.name}
+        {favorites.map(({ top, bottom, shoes, outerwear }, i) => <button className={styles.entry} key={top.id + bottom.id + shoes?.id + outerwear?.id} onClick={() => choose(i)}>
+          <Photo piece={top} alt=""/><Photo piece={bottom} alt=""/>{shoes && <Photo piece={shoes} alt=""/>}{top.name} + {bottom.name}{outerwear && " + " + outerwear.name}
         </button>)}
       </>}
     </div>

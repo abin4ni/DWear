@@ -6,6 +6,7 @@ export type CollectionProps = {
   source: Collection
   change: (next: Collection) => void
   pool: Pool
+  styling: import('../data/useStyling').Styling
   loading: boolean
   error: string
   retry: () => void

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { demoPieces, ids, initialLook, makePool, resolveLook, same, type Look, type LookIds, type Piece } from './data/wardrobe'
+import { useWeather } from './weather/useWeather'
+import { useStyling } from './data/useStyling'
+import { demoPieces, ids, makePool, resolveLook, same, type Look, type LookIds, type Piece } from './data/wardrobe'
 import { useWardrobe } from './data/useWardrobe'
 import { Icon } from './components/Icon'
 import { Panel, type PanelName } from './components/Panel'
@@ -23,11 +25,12 @@ export function App() {
   const [panel, show] = useState<PanelName | 'add' | 'edit'>()
   const [source, setSource] = useState(lastSource)
   const [selection, setSelection] = useState<Selection>({ category: 'All' })
-  const [active, setActive] = useState<LookIds>()
+  const weather = useWeather()
   const [stars, setStars] = useState<LookIds[]>([])
   const pieces = source === 'demo' ? demoPieces : personal.items
   const pool = makePool(pieces)
-  const look = resolveLook(pool, active) ?? initialLook(pool, 2)
+  const styling = useStyling(pool, source, weather, page === 'Today')
+  const { look } = styling
   const favorites = stars.map(ref => resolveLook(pool, ref)).filter((l): l is Look => !!l)
   const saved = look ? stars.some(star => same(star, ids(look))) : false
   const editing = panel === 'edit' ? personal.items.find(p => p.id === selection.id) : undefined
@@ -36,11 +39,11 @@ export function App() {
     if (next === source) return
     setSource(next)
     setSelection({ category: 'All' })
-    setActive(undefined)
+    styling.reset()
     try { localStorage.setItem(preference, next) } catch { /* Browsing still works without preferences. */ }
   }
   function choose(next: Look) {
-    setActive(ids(next))
+    styling.choose(next)
     close()
     location.hash = '/today'
   }
@@ -56,9 +59,9 @@ export function App() {
     }
   }
   function forget(id: string) {
-    const uses = (ref: LookIds) => ref.top === id || ref.bottom === id || ref.shoes === id
+    const uses = (ref: LookIds) => ref.top === id || ref.bottom === id || ref.shoes === id || ref.outerwear === id
     setStars(list => list.filter(ref => !uses(ref)))
-    if (active && uses(active)) setActive(undefined)
+    styling.forget(id)
   }
   useEffect(() => {
     // Leave an open editor mounted during browser back/forward navigation.
@@ -71,7 +74,7 @@ export function App() {
   }, [])
   useEffect(() => { document.title = 'DWear · ' + page }, [page])
   const controls = {
-    source, change: switchTo, pool, onAdd: () => show('add'),
+    source, change: switchTo, pool, styling, onAdd: () => show('add'),
     loading: source === 'personal' && personal.loading,
     error: source === 'personal' ? personal.error : '', retry: personal.retry,
   }
@@ -89,7 +92,7 @@ export function App() {
       </div>
     </header>
     {page === 'Wardrobe' && <Wardrobe key={source} {...controls} pieces={pieces} selection={selection} onChange={setSelection} edit={edit} choose={choose}/>}
-    {page === 'Today' && <Today key={source} {...controls} look={look} choose={next => setActive(ids(next))} saved={saved}
+    {page === 'Today' && <Today key={source} {...controls} look={look} weather={weather} saved={saved}
       toggleSaved={() => {
         if (look) setStars(saved ? stars.filter(item => !same(item, ids(look))) : [ids(look), ...stars])
       }}/>}
@@ -103,9 +106,6 @@ export function App() {
       save={async (details, photos) => {
         const item = await personal.save(details, editing, photos)
         if (editing && (item.status === 'Laundry' || item.category !== editing.category)) forget(item.id)
-        if (item.category === 'Shoes' && item.status === 'Available' && !pool.shoes.length) {
-          setActive(look => look && { ...look, shoes: item.id })
-        }
         switchTo('personal')
         focus(item)
       }}

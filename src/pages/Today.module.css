@@ -10,7 +10,7 @@
 .right button[aria-pressed=true] { color: var(--ink); background: var(--surface); }
 .actions { position: absolute; bottom: 4.7%; display: flex; justify-content: center; align-items: center; gap: 16px; width: 100%; }
 .actions button:first-of-type { background: var(--ink); color: var(--on-ink); min-height: 50px; min-width: 158px; }
-.notice { position: absolute; top: calc(100% + 5px); color: var(--secondary); font-size: 12px; text-align: center; }
+.notice { max-width: 90%; white-space: nowrap; overflow:hidden; text-overflow:ellipsis; position: absolute; top: calc(100% + 5px); color: var(--secondary); font-size: 12px; text-align: center; }
 @media (max-width: 950px) and (orientation: portrait), (max-width: 740px) {
   .styling { width: min(88vw, 56vh); height: 60%; top: 22%; }
   .actions { bottom: max(6%, env(safe-area-inset-bottom)); }
@@ -24,7 +24,7 @@
   .right { display: flex; align-items: center; margin-right: -44px; }
   .right button:last-child { position: static; transform: none; }
   .actions button:first-of-type { min-height: 44px; }
-  .notice { top: 50%; right: 2%; width: 21%; transform: translateY(-50%); }
+  .notice { white-space:normal; top: 50%; right: 2%; width: 21%; transform: translateY(-50%); }
 }
 @media (max-height: 680px) and (orientation: portrait) {
   .notice { top: -21px; }

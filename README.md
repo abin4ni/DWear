@@ -1,6 +1,6 @@
 # DWear · Daily Wear
 
-V0.2.0 可將衣物照片存入瀏覽器，依分類、標籤搜尋及隨機搭配。初次開啟顯示 Demo Collection（11 件服裝與 1 雙鞋），可在標題下方切換 My Wardrobe。第一次儲存衣物就會切到自己的衣櫥。兩個來源獨立，記住上次選擇。
+V0.3.0 可將衣物照片存入瀏覽器，依分類、標籤搜尋，並選擇一般隨機或依天氣搭配。初次開啟顯示 Demo Collection（11 件服裝與 1 雙鞋），可在標題下方切換 My Wardrobe。第一次儲存衣物就會切到自己的衣櫥。兩個來源獨立，記住上次選擇。
 
 ## 啟動
 
@@ -20,13 +20,26 @@ npm.cmd run dev
 3. 按 Next 選分類，按需填寫名稱、次分類、顏色、袖長、保暖程度與逗號分隔的標籤，按 Save to wardrobe。預設 Medium 與 Available。關閉未儲存的編輯會先詢問。
 4. 滑動、拖曳、箭頭、圓點或鍵盤左右鍵可切換。按中央個人衣物或名稱可查看、編輯、標記 Laundry 或確認刪除。搜尋限定目前來源，支援名稱、顏色、分類、狀態及標籤。
 5. Today 需要至少一件可用上身（Tops 或 Outerwear）和一件 Bottoms。鞋子可選。Laundry 不參與搭配。只有一套時仍可查看，有其他組合才能 Random。寬螢幕兩側 Daily Pick 可各自換裝並帶入 Today。上身與下身可分別鎖定。收藏只在本次頁面有效，受刪除、改分類或送洗影響的組合會移除。
-6. Journal 僅保留入口，天氣為預留位置。
+6. 點 Today 標題下方的天氣圖示開啟 Weather styling。Journal 僅保留入口。
+
+## Weather Styling 與 Smart Random
+
+1. Auto 可輸入城市後搜尋、選取地點，也可按 Use my location 授權單次定位。定位拒絕或無法連線時可選 Manual。Refresh 會更新已選地點的預報，旅行後請重新定位或改選城市。
+2. Manual 在同一溫度計拖曳低溫與高溫，範圍 −10 至 45°C。鍵盤用 Tab 切換控制點、方向鍵微調。起始 18 至 26°C 是手動設定初值。
+3. Runs cold、Normal、Runs hot 對推薦溫度分別修正 −3、0、+3°C。顯示的天氣維持原值。開啟 Style outfits for the weather 後按 Apply，天氣旁會出現金點。關閉開關可保留溫度顯示與一般 Random。取消、Escape、點遮罩均捨棄草稿。
+4. Today 與左右 Daily Pick 使用同一來源。最高溫決定上身與下身的保暖、袖長評分，次分類與標籤中的羊毛、透氣等關鍵字微調評分。最低溫低於 22°C 或日夜溫差達 8°C 時考慮外套，以文字顯示建議。缺少 Tops 時仍可沿用既有外套作為上身。衣物不足時會選最合適的現有單品或顯示提示。鎖定的上下身優先保留。
+5. 天氣模式會依來源、當地日期及有效條件記住當日搭配。重新整理後會再次核對單品是否可用。鎖定與愛心收藏仍是暫時狀態。
+
+### 天氣資料與隱私
+
+- 預設不定位、不請求天氣。Auto 搜尋時將輸入的地名傳給 Open-Meteo Geocoding，取得預報時只以經緯度和預報參數查詢。裝置經緯度取到小數點後兩位。外部請求不夾帶衣物、照片、標籤或偏好。切換 Manual 並套用會移除已選的自動地點與預報。
+- [Open-Meteo](https://open-meteo.com/) 免費端點供非商業用途，無需金鑰。城市資料來源 GeoNames。每日預報依回傳時區判斷日期，正常快取一小時。單次網路請求逾時 9 秒，背景更新失敗後 10 分鐘重試。同日暫用已有快取並顯示提示，跨日失效後回到一般 Random，取得有效預報再恢復。
 
 ## 照片與儲存範圍
 
 - 照片在瀏覽器內解碼與處理。工作圖最長邊 1280 px，維持比例，不放大小圖。預覽以 WebP 品質 0.86 編碼，不支援時由瀏覽器回退 PNG。原始檔獨立保留，可能帶有拍攝位置等中繼資料。平色去背的限制見[參考與評估](COMPONENT_REFERENCES.md)。
 - IndexedDB `dwear-wardrobe` schema v1 以 `garments` 存 UUID、分類屬性、狀態、建立與更新時間及原圖／結果鍵。`images` 以 SHA-256 為鍵存 Blob。一次交易寫入，完全相同的內容重用。刪除時透過兩個索引確認最後一筆參照消失才清除圖片。啟動只讀處理圖與衣物資訊。升級在 `onupgradeneeded` 依舊版本逐步執行。多分頁修改衝突請先重新整理。
-- localStorage 只存衣櫥來源偏好。資料跟隨同一個瀏覽器設定檔與 origin（協定、主機、連接埠）。開發、預覽及正式站的衣櫥各自獨立。同一個 GitHub Pages 網域的其他路徑共用 origin，路徑無法提供私密隔離。請使用 HTTPS 或 localhost／127.0.0.1。
+- localStorage 保存來源偏好、天氣設定與最近預報，以及每個來源最近一套天氣搭配的條件與衣物 ID。資料跟隨同一個瀏覽器設定檔與 origin（協定、主機、連接埠）。開發、預覽及正式站的衣櫥各自獨立。同一個 GitHub Pages 網域的其他路徑共用 origin，路徑無法提供私密隔離。請使用 HTTPS 或 localhost／127.0.0.1。
 - 沒有同步、雲端備份或資料匯出。保留相簿原檔。清除網站資料、無痕瀏覽結束或瀏覽器回收空間都可能使衣櫥消失。讀取受阻請允許網站儲存後按 Retry，容量不足請先釋放空間再試。
 
 ## 建置與本機驗收
@@ -37,7 +50,7 @@ npm.cmd run build
 npm.cmd test
 ```
 
-Build 包含 TypeScript 檢查。測試以 playwright-core 啟動已安裝的 Chrome 和臨時 Vite preview，讀取最新 dist/，結束後關閉測試服務。若使用 Edge，可先設定 `$env:BROWSER_CHANNEL = 'msedge'`。示範版截圖在 .local/screenshots/。個人衣櫥測試在 .local/v0.2/ 使用獨立瀏覽器設定檔與公開示範圖，重啟 Chrome 驗證資料後清除測試設定檔，留下截圖與 personal-results.json。手動瀏覽可執行 `npm.cmd run preview`。
+Build 包含 TypeScript 檢查。測試以 playwright-core 啟動已安裝的 Chrome 和臨時 Vite preview，讀取最新 dist/。若使用 Edge，可先設定 `$env:BROWSER_CHANNEL = 'msedge'`。測試使用獨立設定檔與公開示範圖，輸出暫存在 .local/v0.3.0/。npm test 包含可重複的模擬預報，實際連線另執行 `node tests/live-weather.mjs`，使用固定臺北市座標。手動瀏覽可執行 `npm.cmd run preview`。驗收歸檔方式見 AGENTS.md。
 
 ## GitHub Pages 部署
 
@@ -56,10 +69,11 @@ Build 包含 TypeScript 檢查。測試以 playwright-core 啟動已安裝的 Ch
 | src/pages/ | Wardrobe 與 Today 的畫面與樣式 |
 | src/components/ | 衣架、搭配、來源切換、圖片預覽、裁切與編輯對話框 |
 | src/data/ | 衣物型別、示範資料、搭配規則、IndexedDB 及狀態管理 |
+| src/weather/ | 天氣服務、快取、設定視窗與溫度計 |
 | src/images/ | 檔案檢查、解碼、縮放、裁切、壓縮與去背 Worker |
 | src/styles/ | 共用色彩、間距、陰影、動態與斷點 |
 | public/brand/、public/demo/ | 已確認的透明 Logo 與示範 WebP |
-| tests/smoke.mjs、tests/personal.mjs | 既有功能回歸、個人衣櫥與儲存錯誤情境 |
+| tests/ | 既有功能回歸、個人衣櫥、推薦、模擬及實際天氣連線 |
 | .local/ | 僅限本機的參考圖、測試截圖，Git 排除 |
 
 只把可公開的靜態素材放進 public/。Vite 會將該資料夾複製到 dist/，即使檔案被 Git 忽略也一樣。私人資料與金鑰不得放入公開素材或前端程式。

@@ -13,7 +13,7 @@ type Props = CollectionProps & {
   edit: (piece: Piece) => void
   choose: (look: Look) => void
 }
-export function Wardrobe({ selection: { category, id }, pieces, edit, onChange, onAdd, choose, pool, source, change, loading, error, retry }: Props) {
+export function Wardrobe({ selection: { category, id }, pieces, edit, onChange, onAdd, choose, styling, source, change, loading, error, retry }: Props) {
   const items = pieces.filter(p => category === 'All' || p.category === category)
   const piece = items.find(p => p.id === id) ?? items[0]
   const index = items.indexOf(piece)
@@ -26,9 +26,9 @@ export function Wardrobe({ selection: { category, id }, pieces, edit, onChange, 
       <p className="eyebrow"><Source source={source} change={change}/> <span>·</span> {items.length} {items.length === 1 ? 'piece' : 'pieces'}</p>
     </div>
     {piece ? <>
-      <Pick index={0} choose={choose} pool={pool}/>
+      <Pick index={0} choose={choose} styling={styling}/>
       <Rack items={items} selected={piece} select={select} edit={edit}/>
-      <Pick index={1} choose={choose} pool={pool}/>
+      <Pick index={1} choose={choose} styling={styling}/>
       <div className={styles.caption}>
         <h2 aria-live="polite" className="eyebrow">
           {piece.demo ? piece.name :

@@ -42,17 +42,26 @@ const samples: Pick<Piece, 'id' | 'name' | 'category' | 'color'>[] = [
   { id: 'polo', name: 'Knit Polo', category: 'Tops', color: 'Espresso' },
   { id: 'oxford', name: 'Oxford Shirt', category: 'Tops', color: 'Blue Stripe' },
 ]
+const sampleDetails: Record<string, Partial<Details>> = {
+  polo: { sleeve: 'Short', warmth: 'Light', tags: ['breathable'] },
+  poplin: { sleeve: 'Long', warmth: 'Light' },
+  oxford: { sleeve: 'Long' },
+  hoodie: { sleeve: 'Long', warmth: 'Heavy', subcategory: 'Fleece' },
+  crew: { sleeve: 'Long', warmth: 'Heavy', subcategory: 'Wool knit' },
+  ivory: { warmth: 'Light', tags: ['linen'] }, denim: { warmth: 'Heavy' },
+  chore: { warmth: 'Light' }, harrington: { warmth: 'Medium' },
+}
 export const demoPieces: Piece[] = samples.map(sample => {
   const path = import.meta.env.BASE_URL + 'demo/' + sample.id + '.webp'
   const createdAt = Date.UTC(2026, 11, 19)
-  return { ...defaults(sample.category), ...sample, originalRef: path, processedRef: path,
+  return { ...defaults(sample.category), ...sample, ...sampleDetails[sample.id], originalRef: path, processedRef: path,
     demo: true, createdAt, updatedAt: createdAt }
 })
 
 export const slots = ['top', 'bottom'] as const
 export type Slot = typeof slots[number]
-export type Look = Record<Slot, Piece> & { shoes?: Piece }
-export type LookIds = { top: string; bottom: string; shoes?: string }
+export type Look = Record<Slot, Piece> & { shoes?: Piece; outerwear?: Piece }
+export type LookIds = { top: string; bottom: string; shoes?: string; outerwear?: string }
 export const wrap = (index: number, size: number) => ((index % size) + size) % size
 
 export function makePool(items: Piece[]) {
@@ -60,18 +69,21 @@ export function makePool(items: Piece[]) {
   return {
     top: available.filter(p => p.category === 'Tops' || p.category === 'Outerwear'),
     bottom: available.filter(p => p.category === 'Bottoms'),
+    outerwear: available.filter(p => p.category === 'Outerwear'),
     shoes: available.filter(p => p.category === 'Shoes'),
   }
 }
 export type Pool = ReturnType<typeof makePool>
-export const ids = (look: Look): LookIds => ({ top: look.top.id, bottom: look.bottom.id, shoes: look.shoes?.id })
-export const same = (a: LookIds, b: LookIds) => a.top === b.top && a.bottom === b.bottom && a.shoes === b.shoes
+export const ids = (look: Look): LookIds => ({ top: look.top.id, bottom: look.bottom.id, shoes: look.shoes?.id, outerwear: look.outerwear?.id })
+export const same = (a: LookIds, b: LookIds) => a.top === b.top && a.bottom === b.bottom && a.shoes === b.shoes && a.outerwear === b.outerwear
 export function resolveLook(pool: Pool, ref?: LookIds): Look | undefined {
   if (!ref) return
   const top = pool.top.find(p => p.id === ref.top)
   const bottom = pool.bottom.find(p => p.id === ref.bottom)
   const shoes = pool.shoes.find(p => p.id === ref.shoes)
-  if (top && bottom && (!ref.shoes || shoes)) return { top, bottom, shoes }
+  const outerwear = pool.outerwear.find(p => p.id === ref.outerwear)
+  if (top && bottom && (!ref.shoes || shoes) && (!ref.outerwear || (outerwear && top.category === 'Tops')))
+    return { top, bottom, shoes, outerwear }
 }
 
 const demoLooks: LookIds[] = [
@@ -98,10 +110,4 @@ function next(choices: Piece[], piece: Piece, step?: number) {
 }
 export function changePiece(pool: Pool, look: Look, slot: Slot, step: number): Look {
   return { ...look, [slot]: next(pool[slot], look[slot], step) }
-}
-export function shuffle(pool: Pool, look: Look, locked: Slot[] = []): Look {
-  const result = { ...look }
-  for (const slot of slots) if (!locked.includes(slot)) result[slot] = next(pool[slot], look[slot])
-  if (pool.shoes.length && locked.length < 2) result.shoes = look.shoes ? next(pool.shoes, look.shoes) : pool.shoes[0]
-  return result
 }
