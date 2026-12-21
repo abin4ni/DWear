@@ -1,18 +1,16 @@
 import { useState } from 'react'
-import { formatDate, insights, localDay, piecesOf, type Entry, type Favorite } from '../data/history'
-import { demoPieces, makePool, resolveLook, type Look, type Piece } from '../data/wardrobe'
+import { formatDate, insights, localDay, piecesOf, type Entry } from '../data/history'
+import { demoPieces, type Piece } from '../data/wardrobe'
 import { Icon } from '../components/Icon'
 import { Photo } from '../components/Photo'
 import { Outfit } from '../components/Outfit'
 import { RecordEditor } from '../components/RecordEditor'
-import { Source, type Collection } from '../components/Source'
 import css from './Journal.module.css'
 
-const tabs=['Journal','Favorites','Insights'] as const
+const tabs=['Journal','Insights'] as const
 type Props = {
-  items: Piece[]; entries: Entry[]; source: Collection; change: (s: Collection)=>void
-  favorites: Favorite[]; choose: (l:Look)=>void; remove:(f:Favorite)=>void
-  log:(previous?:Entry,next?:Entry)=>Promise<void>; busy:boolean
+  items: Piece[]; entries: Entry[]
+  log:(previous?:Entry,next?:Entry)=>Promise<void>
   error:string; retry:()=>void; loading:boolean
 }
 function Calendar({date, select, entries}: {date:string;select:(date:string)=>void;entries:Entry[]}) {
@@ -65,25 +63,6 @@ function Insights({items,entries}:Pick<Props,'items'|'entries'>) {
     </div>}
   </section>
 }
-function Saved({items,source,change,favorites,choose,remove,busy}:Props) {
-  const pool=makePool(source==='personal'?items:demoPieces)
-  return <section className={css.saved}>
-    <div className="eyebrow"><Source source={source} change={change}/></div>
-    {!favorites.length && <p>Tap the heart on Today to save a look.</p>}
-    {favorites.map(f=>{
-      const look=resolveLook(pool,f.ref)
-      const list=look?piecesOf(look):Object.values(f.ref).map(id=>pool.top.concat(pool.bottom,pool.outerwear,pool.shoes).find(p=>p.id===id)).filter((p):p is Piece=>!!p)
-      return <div className={css.row} key={f.key}>
-        <button className={css.use} onClick={()=>look && choose(look)} disabled={!look}>
-          <span className={css.strip}>{list.map(p=><Photo piece={p} key={p.id} alt=""/>)}</span>
-          <span><small>{formatDate(f.date)}</small>{look?list.map(p=>p.name).join(' · '):'Unavailable · A piece was removed, changed or is in laundry.'}
-          {look&&<strong>Load on Today →</strong>}</span>
-        </button>
-        <button className="icon" disabled={busy} onClick={()=>remove(f)} aria-label="Remove favorite"><Icon name="heart" filled size={19}/></button>
-      </div>
-    })}
-  </section>
-}
 export function Journal(props:Props) {
   const [tab,setTab]=useState<typeof tabs[number]>('Journal')
   const [date,select]=useState(()=>localDay())
@@ -97,7 +76,7 @@ export function Journal(props:Props) {
       {tabs.map(t=><button key={t} aria-pressed={tab===t} onClick={()=>setTab(t)}>{t}</button>)}
     </div>
     {props.error?<p role="alert">{props.error} <button onClick={props.retry}>Retry</button></p>:
-      props.loading?<p>Opening journal…</p>:tab==='Insights'?<Insights {...props}/>:tab==='Favorites'?<Saved {...props}/>:
+      props.loading?<p>Opening journal…</p>:tab==='Insights'?<Insights {...props}/>:
       <div className={css.spread}>
         <Calendar entries={props.entries} date={date} select={select}/>
         <section className={css.preview} aria-label="Selected day">

@@ -1,5 +1,12 @@
 # DWear 版本紀錄
 
+## V0.6-A.1 · Design Foundation & App Shell（開發分支）
+
+- Today 改為首頁，新增 Collection。App 與登入返回共用四頁路由，登出仍回 Wardrobe。
+- 共用 Header、內容捲動區與手機 Cadenza 浮動導覽。保留品牌、搜尋與帳號選單。
+- 全站新增衣物後保留來源頁，提示本機儲存結果。收藏移出 Journal，沿用穿搭載入及刪除。
+- Chrome 模擬、模擬登入與雙 base 建置通過。實機 Safari 及正式雲端未測，版本號維持 0.5.2。
+
 ## 0.5.2 · Random Styling Optimization
 
 - Wardrobe 與 Today 只需一件可穿的上衣和一件下身（含褲、裙）。只有一套時 Random 仍可使用。缺少必要衣物時提示缺少的類別。

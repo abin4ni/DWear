@@ -1,5 +1,9 @@
 # DWear 參考素材
 
+## V0.6-A.1 · Mobile navigation
+
+使用者指定 Cadenza（abin4ni.github.io，b8ccb3e）index.html:9883–9896、5095–5407、5912–5948、16603–17167。移植 bottom-nav、createPillInteraction、pillMotion 的手機量測、玻璃與手勢至 AppShell、FloatingNav.module.css、pillMotion.ts。排除 Time Ring、學習模式及寬版導覽。圖示、路由、顏色與 dialog 生命週期由 DWear 提供。
+
 ## B.2 帳號同步選單
 
 沿用 Account 與 Panel 的現有選單。同步狀態與手動操作的參照為 [狀態說明](docs/CLOUD_SYNC.md)，驗收圖位於本版外部 Screenshots 的 sync-*.png。全部為 Chrome 模擬及人工資料，未引入外部 UI、素材或動畫套件。

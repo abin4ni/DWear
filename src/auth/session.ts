@@ -1,7 +1,7 @@
+import { hashFor, matchPage, pageFor } from '../routes'
 import { authKey, configured, createAuth, timed, trustedRedirect } from './client'
 
 const pending=authKey+'.pending'
-const routes=['#/today','#/wardrobe','#/journal']
 const base=new URL(import.meta.env.BASE_URL,location.origin).href
 const allowed=['https://dwear.pages.dev/','https://abin4ni.github.io/DWear/',
   'http://127.0.0.1:5173/',
@@ -59,7 +59,7 @@ export async function login(hasGuestData:boolean) {
     const {data,error}=await timed(auth.signInWithOAuth({provider:'google',options:{redirectTo:base,skipBrowserRedirect:true}}))
     if(error) throw error
     const dest=trustedRedirect(data.url)
-    sessionStorage.setItem(pending,JSON.stringify({route:location.hash,time:Date.now(),hasGuestData}))
+    sessionStorage.setItem(pending,JSON.stringify({route:hashFor(pageFor(location.hash)),time:Date.now(),hasGuestData}))
     location.assign(dest)
   }catch{throw new Error(failed)}
 }
@@ -119,15 +119,15 @@ export async function bootstrap(dispose:()=>void){
   const code=query.get('code')
   const error=query.get('error')||hash.get('error')
   const callback=query.has('code')||!!error||hash.has('access_token')||hash.has('refresh_token')||query.has('error_description')
-  if(callback || location.search || !routes.includes(location.hash) && location.hash){
-    history.replaceState(null,'',base+(routes.includes(location.hash)?location.hash:''))
+  if(callback || location.search || !matchPage(location.hash) && location.hash){
+    history.replaceState(null,'',base+(matchPage(location.hash)?location.hash:''))
   }
   if(!configured){if(callback)notice=failed;return}
   try{
     const raw=sessionStorage.getItem(pending)
     sessionStorage.removeItem(pending)
     const state=raw && JSON.parse(raw)
-    if(state && routes.includes(state.route))history.replaceState(null,'',base+state.route)
+    if(state && matchPage(state.route))history.replaceState(null,'',base+state.route)
     const expired=state && Date.now()-state.time>10*60000
     if(error || (state&&!code))notice=error && error!=='access_denied'?failed:cancelled
     else if(callback && (!state||expired||!code))notice='Sign-in expired or already used. Please try again.'

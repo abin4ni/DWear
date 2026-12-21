@@ -43,7 +43,7 @@ export function Panel({ name, close, show, select, favorites, unavailable, choos
         <button className={styles.entry} onClick={() => show('backup')}>Data &amp; Backup <Icon name="right" size={16}/></button>
       </>}
       {name === 'favorites' && <>
-        <p>{unavailable ? unavailable+' unavailable · Review in Journal → Favorites.' : favorites.length ? 'Choose a saved look to load on Today.' : 'Tap the heart on Today to save a look.'}</p>
+        <p>{unavailable ? unavailable+' unavailable · Review in Collection.' : favorites.length ? 'Choose a saved look to load on Today.' : 'Tap the heart on Today to save a look.'}</p>
         {favorites.map(({ top, bottom, shoes, outerwear }, i) => <button className={styles.entry} key={top.id + bottom.id + shoes?.id + outerwear?.id} onClick={() => choose(i)}>
           <Photo piece={top} alt=""/><Photo piece={bottom} alt=""/>{shoes && <Photo piece={shoes} alt=""/>}{top.name} + {bottom.name}{outerwear && " + " + outerwear.name}
         </button>)}

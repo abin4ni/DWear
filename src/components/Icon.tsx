@@ -1,4 +1,6 @@
 const paths = {
+  hanger: 'M9 6a3 3 0 1 1 3 3v2L2 18v1h20v-1l-10-7',
+  calendar: 'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16M8 15h3',
   down: 'm6 9 6 6 6-6',
   camera: 'M3 7h4l2-3h6l2 3h4v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   edit: 'M4 16 16 4l4 4L8 20l-5 1z M13 7l4 4',

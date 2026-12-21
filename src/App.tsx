@@ -3,7 +3,7 @@ import { refresh } from './sync/queue'
 import { savePreference } from './sync/db'
 import { preferenceFailed, startSync } from './sync/controller'
 import { Login } from './components/Account'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useWeather } from './weather/useWeather'
 import { useStyling } from './data/useStyling'
 import { demoPieces, ids, makePool, resolveLook, same, type Look, type Piece } from './data/wardrobe'
@@ -14,7 +14,9 @@ import { DataStorage } from './components/DataStorage'
 import { Backup } from './components/Backup'
 import { Journal } from './pages/Journal'
 import { useWardrobe } from './data/useWardrobe'
-import { Icon } from './components/Icon'
+import { AppShell } from './components/AppShell'
+import { CollectionPage } from './pages/Collection'
+import { hashFor, matchPage, pageFor } from './routes'
 import { Panel, type PanelName } from './components/Panel'
 import { Editor } from './components/Editor'
 import type { Collection } from './components/Source'
@@ -22,8 +24,7 @@ import { Wardrobe, type Selection } from './pages/Wardrobe'
 import { Today } from './pages/Today'
 import styles from './App.module.css'
 
-const pages = ['Today', 'Wardrobe', 'Journal'] as const
-const route = () => pages.find(page => '#/' + page.toLowerCase() === location.hash) ?? 'Wardrobe'
+const route = () => pageFor(location.hash)
 const preference = 'dwear.collection'
 function lastSource(): Collection {
   try { return localStorage.getItem(scoped(preference)) === 'personal' ? 'personal' : 'demo' }
@@ -34,6 +35,15 @@ export function App() {
   const personal = useWardrobe()
   const [page, setPage] = useState(route)
   const [panel, show] = useState<PanelName | 'add' | 'edit' | 'backup' | 'storage' | 'login'>()
+  const addOrigin = useRef<{ hash: string; trigger: HTMLElement | null } | undefined>(undefined)
+  function open(next: NonNullable<typeof panel>) {
+    if (next === 'add') {
+      const trigger = document.activeElement
+      addOrigin.current = { hash: location.hash, trigger: trigger instanceof HTMLElement ? trigger : null }
+    }
+    setAdded(undefined)
+    show(next)
+  }
   const [source, setSource] = useState(lastSource)
   useEffect(()=>{
     const update=()=>setSource(lastSource())
@@ -46,6 +56,7 @@ export function App() {
   const [wear,setWear] = useState<Entry>()
   const [saving,setSaving] = useState(false)
   const [message,setMessage] = useState(initialNotice)
+  const [added, setAdded] = useState<Piece>()
   const stars = personal.favorites.filter(f=>f.source===source).sort((a,b)=>b.date.localeCompare(a.date))
   const pieces = source === 'demo' ? demoPieces : personal.items
   const pool = makePool(pieces)
@@ -73,8 +84,24 @@ export function App() {
     const timer=setTimeout(()=>setMessage(''),5000)
     return ()=>clearTimeout(timer)
   },[message])
+  useEffect(() => {
+    if (!added) return
+    const timer = setTimeout(() => setAdded(undefined), 8000)
+    return () => clearTimeout(timer)
+  }, [added])
   const editing = panel === 'edit' ? personal.items.find(p => p.id === selection.id) : undefined
-  const close = () => show(undefined)
+  function close() {
+    const origin = addOrigin.current
+    addOrigin.current = undefined
+    show(undefined)
+    if (origin) {
+      if (location.hash !== origin.hash) history.replaceState(null, '', location.pathname + origin.hash)
+      requestAnimationFrame(() => {
+        if (origin.trigger?.isConnected) origin.trigger.focus({preventScroll: true})
+        else document.querySelector<HTMLButtonElement>('header [aria-label="Add clothing"]')?.focus({preventScroll: true})
+      })
+    }
+  }
   function switchTo(next: Collection) {
     if (next === source) return
     setSource(next)
@@ -86,12 +113,12 @@ export function App() {
   function choose(next: Look) {
     styling.recall(next)
     close()
-    location.hash = '/today'
+    location.hash = hashFor('Today')
   }
   function focus(piece: Piece) {
     setSelection({ category: 'All', id: piece.id })
     close()
-    location.hash = '/wardrobe'
+    location.hash = hashFor('Wardrobe')
   }
   function edit(piece: Piece) {
     if (!piece.demo) {
@@ -105,6 +132,11 @@ export function App() {
   useEffect(() => {
     // Leave an open editor mounted during browser back/forward navigation.
     const navigate = () => {
+      if (addOrigin.current) return
+      // Initial OAuth callbacks are processed by bootstrap before App mounts.
+      if (location.hash && !matchPage(location.hash) && !/[=&]/.test(location.hash)) {
+        history.replaceState(null, '', hashFor('Today'))
+      }
       setPage(route())
       show(open => open === 'add' || open === 'edit' ? open : undefined)
     }
@@ -113,47 +145,53 @@ export function App() {
   }, [])
   useEffect(() => { document.title = 'DWear · ' + page }, [page])
   const controls = {
-    source, change: switchTo, pool, styling, onAdd: () => show('add'),
+    source, change: switchTo, pool, styling, onAdd: () => open('add'),
     loading: source === 'personal' && personal.loading,
     error: source === 'personal' ? personal.error : '', retry: personal.retry,
   }
   return <>
-    <header className={styles.header}>
-      <a className={styles.brand} href="#/wardrobe" aria-label="DWear home">
-        <img src={import.meta.env.BASE_URL + 'brand/dwear.png'} alt="DWear" width="940" height="256"/>
-      </a>
-      <nav aria-label="Main">
-        {pages.map(p => <a href={'#/' + p.toLowerCase()} key={p} aria-current={p === page ? 'page' : undefined}>{p}</a>)}
-      </nav>
-      <div className={styles.tools}>
-        <button className="icon" aria-label="Search" onClick={() => show('search')}><Icon name="search" size={25}/></button>
-        <button className="icon" aria-label="Menu" onClick={() => show('menu')}><Icon name="menu" size={24}/></button>
-      </div>
-    </header>
-    {page === 'Wardrobe' && <Wardrobe key={source} {...controls} pieces={pieces} selection={selection} onChange={setSelection} edit={edit} choose={choose}/>}
-    {page === 'Today' && <Today key={source} {...controls} look={look} weather={weather} saved={saved}
-      pending={saving || personal.loading || !!personal.error}
-      onWear={() => {
-        if(look) setWear(snapshot(localDay(),look,weather.settings.mode==='Manual'||weather.current?weather.settings:null))
-      }}
-      toggleSaved={() => {
-        if (!look) return
-        const ref=ids(look)
-        void star({key:favoriteKey(source,ref),source,ref,date:localDay()},saved)
-      }}/>}
-    {page === 'Journal' && <Journal items={personal.items} source={source} change={switchTo} entries={personal.journal}
-      favorites={stars} choose={choose} remove={f=>void star(f,true)} log={personal.log} busy={saving}
-      error={personal.error} retry={personal.retry} loading={personal.loading}/>}
+    <AppShell page={page} open={open}>
+      {page === 'Wardrobe' && <Wardrobe key={source} {...controls} pieces={pieces} selection={selection} onChange={setSelection} edit={edit} choose={choose}/>}
+      {page === 'Today' && <Today key={source} {...controls} look={look} weather={weather} saved={saved}
+        pending={saving || personal.loading || !!personal.error}
+        onWear={() => {
+          if(look) setWear(snapshot(localDay(),look,weather.settings.mode==='Manual'||weather.current?weather.settings:null))
+        }}
+        toggleSaved={() => {
+          if (!look) return
+          const ref=ids(look)
+          void star({key:favoriteKey(source,ref),source,ref,date:localDay()},saved)
+        }}/>}
+      {page === 'Collection' && <CollectionPage items={personal.items} source={source} change={switchTo}
+        favorites={stars} choose={choose} remove={f=>void star(f,true)} busy={saving}
+        error={personal.error} retry={personal.retry} loading={personal.loading}/>}
+      {page === 'Journal' && <Journal items={personal.items} entries={personal.journal} log={personal.log}
+        error={personal.error} retry={personal.retry} loading={personal.loading}/>}
+    </AppShell>
     {wear && <RecordEditor wear entry={wear} previous={personal.journal.find(e=>e.date===wear.date)} pieces={pieces}
       close={()=>setWear(undefined)} save={async (previous,next)=>{ await personal.log(previous,next); setMessage('Saved to Journal.') }}/>}
+    {added && !message && <div role="status" className={styles.toast}>
+      Saved locally to My Wardrobe. <button onClick={() => {
+        switchTo('personal')
+        focus(added)
+        setAdded(undefined)
+      }}>View piece →</button>
+    </div>}
     {message && <button className={styles.toast} role="status" onClick={()=>setMessage('')}>{message}</button>}
     {panel === 'login' ? <Login close={close} hasData={!!(personal.items.length||personal.journal.length||personal.favorites.length||personal.error||personal.loading)}/> : panel === 'storage' ? <DataStorage close={close} backup={()=>show('backup')}/> : panel === 'backup' ? <Backup close={close}/> : panel === 'add' || panel === 'edit' ? <Editor current={editing} close={close}
       category={selection.category === 'All' ? 'Tops' : selection.category}
       save={async (details, photos) => {
         const item = await personal.save(details, editing, photos)
         if (editing && (item.status === 'Laundry' || item.category !== editing.category)) forget(item.id)
-        switchTo('personal')
-        focus(item)
+        if (editing || page === 'Wardrobe') {
+          switchTo('personal')
+          setSelection({ category: 'All', id: item.id })
+        }
+        if (!editing) {
+          setMessage('')
+          setAdded(item)
+        }
+        close()
       }}
       remove={async () => {
         if (!editing) return
@@ -161,7 +199,7 @@ export function App() {
         forget(editing.id)
         setSelection({ category: 'All' })
         close()
-      }}/> : panel && <Panel key={panel} name={panel} pieces={pieces} source={source} show={show}
+      }}/> : panel && <Panel key={panel} name={panel} pieces={pieces} source={source} show={open}
         close={close} unavailable={stars.length-favorites.length} favorites={favorites} choose={i => choose(favorites[i])} select={focus}/>}
   </>
 }

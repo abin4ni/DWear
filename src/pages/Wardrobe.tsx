@@ -54,7 +54,6 @@ export function Wardrobe({ selection: { category, id }, pieces, edit, onChange, 
           category: c, id: piece?.id,
         })}>{c}</button>)}
       </div>
-      <button className="circle" aria-label="Add clothing" onClick={onAdd} disabled={loading || !!error}><Icon name="add"/></button>
     </div>
   </main>
 }
