@@ -175,7 +175,7 @@ export async function exportBackup(progress: Progress, recoveryId?:string) {
   const current=new Set(rows.garments.map(p=>p.id))
   const missing=[...new Set(rows.favorites.filter(f=>f.source==='personal').flatMap(f=>Object.values(f.ref)).filter(id=>id && !current.has(id)))]
   const images=[...blobs].map(([key,blob])=>({key,size:blob.size,type:blob.type}))
-  const manifest: Manifest = {format:2,owner:owner(),app:'0.5.1',created:new Date().toISOString(),...rows,missing,images}
+  const manifest: Manifest = {format:2,owner:owner(),app:'0.5.2',created:new Date().toISOString(),...rows,missing,images}
   const index=new Blob([JSON.stringify(manifest)])
   check(index.size<=maxIndex,'Backup index is too large.')
   sizeCheck(headerLength+index.size+images.reduce((sum,i)=>sum+i.size,0))

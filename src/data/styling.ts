@@ -48,7 +48,6 @@ export function advice(look: Look, r: Range, locks: Slot[]) {
 export function recommend(pool: Pool, r?: Range, current?: Look, locks: Slot[] = [], avoid: Look[] = [], random = false, side = false): Look | undefined {
   if (!pool.top.length || !pool.bottom.length) return
   const rule = r && band(r.high)
-  const tops = r && pool.top.some(p => p.category === 'Tops') ? pool.top.filter(p => p.category === 'Tops') : pool.top
   function rank(items: Piece[], slot: Slot | 'shoes') {
     const fixed = current && slot !== 'shoes' && locks.includes(slot) ? current[slot] : undefined
     return (fixed ? [fixed] : items).map(piece => {
@@ -58,7 +57,7 @@ export function recommend(pool: Pool, r?: Range, current?: Look, locks: Slot[] =
       return { piece, value: fit + variety - repeat }
     }).sort((a,b) => b.value - a.value).slice(0,4)
   }
-  const upper = rank(tops,'top'), lower = rank(pool.bottom,'bottom'), shoes = rank(pool.shoes,'shoes')
+  const upper = rank(pool.top,'top'), lower = rank(pool.bottom,'bottom'), shoes = rank(pool.shoes,'shoes')
   const options: { look: Look; value: number }[] = []
   for (const a of upper) for (const b of lower) for (const c of shoes.length ? shoes : [undefined]) {
     options.push({ look: { top: a.piece, bottom: b.piece, shoes: c?.piece }, value: a.value + b.value + (c?.value ?? 0) })
@@ -68,4 +67,5 @@ export function recommend(pool: Pool, r?: Range, current?: Look, locks: Slot[] =
   const best = ranked.find(x => !avoid.some(other => matches(other,x.look))) ??
     (side ? ranked.find(x => !avoid[0] || !matches(avoid[0],x.look)) : ranked[0])
   if (best) return layer(pool,best.look,r)
+  if (random && !side && options.length === 1) return layer(pool,options[0].look,r)
 }

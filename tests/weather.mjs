@@ -42,7 +42,7 @@ try {
   assert.equal(recommend(makePool([]),cold),undefined)
   const sparse=makePool([summer.top,summer.bottom])
   assert.equal(recommend(sparse,cold).outerwear,undefined)
-  assert.equal(recommend(sparse,cold,recommend(sparse,cold),[],[],true),undefined)
+  assert.deepEqual(ids(recommend(sparse,cold,recommend(sparse,cold),[],[],true)),ids(recommend(sparse,cold)))
   const legacy=resolveLook(pool,{top:'chore',bottom:'ivory'})
   assert.equal(legacy.top.id,'chore')
   assert.equal(recommend(pool,cold,summer,['top'],[],true).top.id,summer.top.id)

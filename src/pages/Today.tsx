@@ -2,7 +2,7 @@ import { WeatherEntry } from '../weather/WeatherPanel'
 import type { Weather } from '../weather/useWeather'
 import { advice } from '../data/styling'
 import { Source, type CollectionProps } from '../components/Source'
-import { slots, type Look } from '../data/wardrobe'
+import { canShuffle, missingPieces, slots, type Look } from '../data/wardrobe'
 import { Pick } from '../components/Pick'
 import { Outfit } from '../components/Outfit'
 import { Icon, RandomButton } from '../components/Icon'
@@ -15,7 +15,7 @@ export function Today({ look, styling, weather, saved, toggleSaved, source, chan
   const { locks: locked, toggle, canRandom } = styling
   const tip = look && weather.climate ? advice(look,weather.climate,locked) : ''
   const note = weather.unsaved ? 'Settings only available for this session.' :
-    weather.error ? (weather.current ? 'Using cached forecast · Refresh failed' : 'Weather unavailable · Using regular Random') : tip
+    weather.error ? (weather.current ? 'Using cached forecast · Refresh failed' : 'Weather unavailable · Using regular Random') : tip || (!canShuffle(pool) ? 'Only one look available.' : '')
   return <main className="showroom">
     <div className="heading">
       <h1><em>Today’s</em> Look</h1>
@@ -24,7 +24,7 @@ export function Today({ look, styling, weather, saved, toggleSaved, source, chan
     {!look ? <div className="empty" role="status">
       {loading ? 'Opening your wardrobe…' : error ? <>{error}<button onClick={retry}>Retry</button></> :
         <><h2>Ready for a look?</h2>
-          <p>Choose at least one available top or jacket and one bottom. Laundry is excluded.</p>
+          <p>Choose {missingPieces(pool)}. Laundry is excluded.</p>
           <button onClick={onAdd}>Add clothing</button></>}
     </div> : <>
     <Pick index={0} choose={styling.choose} styling={styling}/>
@@ -47,7 +47,7 @@ export function Today({ look, styling, weather, saved, toggleSaved, source, chan
     <div className={styles.actions}>
       {(!canRandom || note) && <span className={styles.notice} role="status" title={note}>
         {!canRandom ? (locked.length ? (tip.startsWith('Locked') ? 'Locked piece may not suit the weather · Unlock to shuffle' : 'Unlock a piece to change the look.') :
-          look.outerwear ? '+ ' + look.outerwear.name + ' · Only one look available' : 'Add more available pieces for a new look.') : note}
+          'Random needs ' + missingPieces(pool) + '.') : note}
       </span>}
       <RandomButton label="Random outfit" disabled={!canRandom} onClick={styling.random}/>
       <button className="circle" disabled={pending} aria-pressed={saved} aria-label="Favorite outfit" title={saved?'Remove favorite':'Save favorite'} onClick={toggleSaved}>

@@ -35,7 +35,7 @@ export function Panel({ name, close, show, select, favorites, unavailable, choos
         </button>)}
       </>}
       {name === 'menu' && <>
-        <p>Daily Wear · {source === 'demo' ? 'Demo Collection' : 'My Wardrobe'} · v0.5.1</p>
+        <p>Daily Wear · {source === 'demo' ? 'Demo Collection' : 'My Wardrobe'} · v0.5.2</p>
         <Account open={()=>show('login')}/>
         <button className={styles.entry} onClick={() => show('favorites')}>Favorite outfits ({favorites.length}) <Icon name="right" size={16}/></button>
         <button className={styles.entry} onClick={() => show('add')}>Add clothing <Icon name="add" size={17}/></button>

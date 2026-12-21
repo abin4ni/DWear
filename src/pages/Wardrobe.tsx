@@ -1,4 +1,4 @@
-import { categories, type Category, type Look, type Piece } from '../data/wardrobe'
+import { categories, missingPieces, type Category, type Look, type Piece } from '../data/wardrobe'
 import { Pick } from '../components/Pick'
 import { Rack } from '../components/Rack'
 import { Icon } from '../components/Icon'
@@ -13,7 +13,8 @@ type Props = CollectionProps & {
   edit: (piece: Piece) => void
   choose: (look: Look) => void
 }
-export function Wardrobe({ selection: { category, id }, pieces, edit, onChange, onAdd, choose, styling, source, change, loading, error, retry }: Props) {
+export function Wardrobe({ selection: { category, id }, pieces, edit, onChange, onAdd, choose, styling, pool, source, change, loading, error, retry }: Props) {
+  const missing = missingPieces(pool)
   const items = pieces.filter(p => category === 'All' || p.category === category)
   const piece = items.find(p => p.id === id) ?? items[0]
   const index = items.indexOf(piece)
@@ -24,6 +25,7 @@ export function Wardrobe({ selection: { category, id }, pieces, edit, onChange, 
     <div className="heading">
       <h1><em>My</em> Wardrobe</h1>
       <p className="eyebrow"><Source source={source} change={change}/> <span>·</span> {items.length} {items.length === 1 ? 'piece' : 'pieces'}</p>
+      {piece && missing && <small role="status">Random needs {missing}.</small>}
     </div>
     {piece ? <>
       <Pick index={0} choose={choose} styling={styling}/>
@@ -43,7 +45,7 @@ export function Wardrobe({ selection: { category, id }, pieces, edit, onChange, 
     </> : <div className="empty" role="status">
       {loading ? 'Opening your wardrobe…' : error ? <>{error}<button onClick={retry}>Retry</button></> :
         <><h2>{category === 'All' ? 'Your wardrobe is empty' : 'No ' + category.toLowerCase() + ' yet'}</h2>
-          <p>Photos stay in this browser on this device.</p>
+          <p>{missing ? 'Random needs ' + missing + '.' : 'Try another category.'}</p>
           <button onClick={onAdd}>{pieces.length ? 'Add a piece' : 'Add your first piece'}</button></>}
     </div>}
     <div className={styles.tools}>

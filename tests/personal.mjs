@@ -285,11 +285,11 @@ try {
   await add('charcoal','Black trousers','Bottoms')
   await nav('Today')
   assert.deepEqual(await readLook(),['Espresso polo','Black trousers'])
-  assert.ok(await button('Random outfit').isDisabled())
-  await page.getByText(/Add more available pieces/).waitFor()
+  await click('Random outfit')
+  assert.deepEqual(await readLook(),['Espresso polo','Black trousers'])
   await shot('single-look')
   await nav('Wardrobe')
-  pass('One outfit remains wearable with a clear disabled Random state')
+  pass('Random supports one available outfit')
 
   await click('Add clothing')
   await drop('image/png','crew')
@@ -330,7 +330,7 @@ try {
   for (let n=0;n<5;n++) {
     await click('Random outfit')
     const look=await readLook()
-    assert.ok(['Espresso polo','Merino','Field jacket','Stripe shirt'].includes(look[0]))
+    assert.ok(['Espresso polo','Merino','Stripe shirt'].includes(look[0]))
     assert.ok(['Black trousers','Ivory pants'].includes(look[1]))
   }
   assert.equal(await page.locator('main img[src*="/demo/"]').count(),0)

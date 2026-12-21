@@ -67,7 +67,7 @@ export const wrap = (index: number, size: number) => ((index % size) + size) % s
 export function makePool(items: Piece[]) {
   const available = items.filter(p => p.status === 'Available')
   return {
-    top: available.filter(p => p.category === 'Tops' || p.category === 'Outerwear'),
+    top: available.filter(p => p.category === 'Tops'),
     bottom: available.filter(p => p.category === 'Bottoms'),
     outerwear: available.filter(p => p.category === 'Outerwear'),
     shoes: available.filter(p => p.category === 'Shoes'),
@@ -76,9 +76,15 @@ export function makePool(items: Piece[]) {
 export type Pool = ReturnType<typeof makePool>
 export const ids = (look: Look): LookIds => ({ top: look.top.id, bottom: look.bottom.id, shoes: look.shoes?.id, outerwear: look.outerwear?.id })
 export const same = (a: LookIds, b: LookIds) => a.top === b.top && a.bottom === b.bottom && a.shoes === b.shoes && a.outerwear === b.outerwear
-export function resolveLook(pool: Pool, ref?: LookIds): Look | undefined {
+export function missingPieces(pool: Pool) {
+  if (!pool.top.length) return pool.bottom.length ? 'an available top' : 'an available top and bottom'
+  if (!pool.bottom.length) return 'an available bottom'
+}
+export function resolveLook(pool: Pool, ref?: LookIds, allowLegacy = true): Look | undefined {
   if (!ref) return
-  const top = pool.top.find(p => p.id === ref.top)
+  // Previously saved looks could use a jacket in the top slot.
+  const top = pool.top.find(p => p.id === ref.top) ??
+    (allowLegacy && !ref.outerwear ? pool.outerwear.find(p => p.id === ref.top) : undefined)
   const bottom = pool.bottom.find(p => p.id === ref.bottom)
   const shoes = pool.shoes.find(p => p.id === ref.shoes)
   const outerwear = pool.outerwear.find(p => p.id === ref.outerwear)
@@ -89,7 +95,7 @@ export function resolveLook(pool: Pool, ref?: LookIds): Look | undefined {
 const demoLooks: LookIds[] = [
   { top: 'poplin', bottom: 'charcoal', shoes: 'sneakers' },
   { top: 'crew', bottom: 'ivory', shoes: 'sneakers' },
-  { top: 'harrington', bottom: 'denim', shoes: 'sneakers' },
+  { top: 'oxford', bottom: 'denim', shoes: 'sneakers' },
 ]
 
 export function initialLook(pool: Pool, index: number): Look | undefined {

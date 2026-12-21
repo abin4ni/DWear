@@ -72,7 +72,7 @@ function Saved({items,source,change,favorites,choose,remove,busy}:Props) {
     {!favorites.length && <p>Tap the heart on Today to save a look.</p>}
     {favorites.map(f=>{
       const look=resolveLook(pool,f.ref)
-      const list=look?piecesOf(look):Object.values(f.ref).map(id=>pool.top.concat(pool.bottom,pool.shoes).find(p=>p.id===id)).filter((p):p is Piece=>!!p)
+      const list=look?piecesOf(look):Object.values(f.ref).map(id=>pool.top.concat(pool.bottom,pool.outerwear,pool.shoes).find(p=>p.id===id)).filter((p):p is Piece=>!!p)
       return <div className={css.row} key={f.key}>
         <button className={css.use} onClick={()=>look && choose(look)} disabled={!look}>
           <span className={css.strip}>{list.map(p=><Photo piece={p} key={p.id} alt=""/>)}</span>

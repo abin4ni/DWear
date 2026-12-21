@@ -1,6 +1,6 @@
 import { scoped } from '../auth/session'
 import { useEffect, useState } from 'react'
-import { changePiece, ids, initialLook, resolveLook, same, type Look, type LookIds, type Pool, type Slot } from './wardrobe'
+import { canShuffle, changePiece, ids, initialLook, resolveLook, same, type Look, type LookIds, type Pool, type Slot } from './wardrobe'
 import { layer, recommend } from './styling'
 import type { Weather } from '../weather/useWeather'
 
@@ -22,8 +22,8 @@ export function useStyling(pool: Pool, source: string, weather: Weather, onToday
   const [priority, setPriority] = useState(0)
   useEffect(() => { if (!onToday) setLocks([]) }, [onToday])
   const stored = active?.key === key ? active : climate ? remembered(key, storage) : undefined
-  const old = resolveLook(pool, active?.ref)
-  const base = locks.length && active?.key !== key ? undefined : resolveLook(pool, stored?.ref)
+  const old = resolveLook(pool, active?.ref, false)
+  const base = locks.length && active?.key !== key ? undefined : resolveLook(pool, stored?.ref, !!stored?.exact)
   const initial = base ?? (climate || locks.length ? recommend(pool, climate, old, locks) : initialLook(pool,2))
   const look = base && stored?.exact ? base : initial && layer(pool,{ ...initial, shoes: initial.shoes ?? pool.shoes[0] },climate)
   const ref = look && ids(look)
@@ -49,10 +49,10 @@ export function useStyling(pool: Pool, source: string, weather: Weather, onToday
     if (active && Object.values(active.ref).includes(id)) setActive(undefined)
   }
   const picks: (Look | undefined)[] = []
-  const used: Look[] = look ? [look] : []
+  const used: Look[] = onToday && look ? [look] : []
   for (const i of [priority,1-priority]) {
     const saved = sides[i]
-    const wanted = saved?.key === key ? resolveLook(pool,saved.ref) : !climate ? initialLook(pool,i) : undefined
+    const wanted = saved?.key === key ? resolveLook(pool,saved.ref,false) : !climate ? initialLook(pool,i) : undefined
     const candidate = wanted && layer(pool,wanted,climate)
     const pick = candidate && !used.some(l => same(ids(l),ids(candidate))) ? candidate :
       recommend(pool,climate,undefined,[],used)
@@ -62,22 +62,19 @@ export function useStyling(pool: Pool, source: string, weather: Weather, onToday
     }
   }
   function randomPick(i: number) {
-    const next = recommend(pool,climate,picks[i],[],used,true,true)
+    const next = recommend(pool,climate,picks[i],[],used,true,onToday)
     if (!next) return
     const copy = picks.map(p => p && { key, ref: ids(p) })
     copy[i] = { key, ref: ids(next) }
     setSides(copy)
     setPriority(i)
   }
-  const choices = climate && pool.top.some(p => p.category === 'Tops') ? pool.top.filter(p => p.category === 'Tops') : pool.top
-  const canRandom = !!look && locks.length < 2 && (
-    (!locks.includes('top') && choices.some(p => p !== look.top)) ||
-    (!locks.includes('bottom') && pool.bottom.length > 1) || pool.shoes.length > 1)
+  const canRandom = !!look && !!pool.top.length && !(locks.includes('top') && look.top.category !== 'Tops') && (!locks.length || canShuffle(pool,locks))
   function random() {
     const next = recommend(pool,climate,look,locks,used,true)
     if (next && canRandom) choose(next)
   }
-  return { look, recall, choose, reset, forget, picks, randomPick, random, locks, canRandom, canRandomPick: used.length > 2,
+  return { look, recall, choose, reset, forget, picks, randomPick, random, locks, canRandom, canRandomPick: !onToday || used.length > 2,
     toggle: (slot: Slot) => setLocks(locks.includes(slot) ? locks.filter(s => s !== slot) : [...locks,slot]),
     step: (slot: Slot, delta: number) => { if (look) choose(changePiece(pool,look,slot,delta)) },
   }
