@@ -19,7 +19,7 @@ npm.cmd run dev
 
 - 執行 `npm.cmd run preview:sync`，在 [本機模擬](http://127.0.0.1:4212/DWear/) 的 Menu 查看狀態、上次成功時間及 Sync now。模擬端只存在本機記憶體。
 - 先 build 再執行 `npm.cmd run test:sync`，以 Chrome 模擬多裝置、斷線復原、圖片驗證、衝突及帳號隔離。
-- [DWear-Test 手動驗收](docs/security/SYNC_TEST.md) 使用受限的 PowerShell 測試入口，僅在核對測試主機與明確同意後寫入測試專案。真實 B.2 同步尚待驗收。
+- [DWear-Test 手動驗收](docs/security/SYNC_TEST.md) 使用受限的 PowerShell 測試入口，僅在核對測試主機與明確同意後寫入測試專案。B.2 已結案。使用者已完成 DWear-Test 真實同步手動驗收 10/10。另行重跑的本機回歸 60/60、SDK 6/6、B.1 離線安全 25/25、同步模擬 21/21 均通過。正式站同步保持關閉。
 - [同步架構、狀態及上線前條件](docs/CLOUD_SYNC.md) 說明舊帳號資料與還原備份的保護機制。Guest 不會自動移轉。
 
 ## 登入與訪客
