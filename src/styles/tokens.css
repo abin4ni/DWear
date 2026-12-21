@@ -1,23 +1,44 @@
 :root {
-  --warm-white: #f5f1ea;
-  --charcoal: #222222;
+  /* Core Japanese Editorial palette */
+  --warm-white: #f5f3ed;
+  --paper-white: #fffefa;
+  --stage: #e9e5db;
+  --charcoal: #252524;
+  --umber: #67645d;
+  --stone: #9e9b94;
   --gold: #f4b400;
-  --stone: #a49e95;
-  --umber: #686159;
+
+  /* Editorial extension tokens */
+  --denim: #8299ad;
+  --earth: #67544a;
+  --olive: #929b8b;
+  --heather: #a7aaa6;
+
+  /* Semantic surfaces & inks */
   --paper: var(--warm-white);
-  --surface: rgb(255 255 255 / 54%);
+  --surface: rgb(255 254 250 / 74%);
   --ink: var(--charcoal);
-  --on-ink: #fff;
+  --on-ink: var(--paper-white);
   --secondary: var(--umber);
-  --editorial: #78716a;
-  --nav-text: #504b44;
+  --editorial: #6e685f;
+  --nav-text: #54514b;
   --muted: var(--stone);
   --accent: var(--gold);
-  --focus: #765416;
+  --focus: #735112;
   --danger: #932e20;
-  --line: rgb(46 34 17 / 17%);
-  --raised: 0 1px 2px #36251206, 0 4px 12px #36251208;
-  --overlay-shadow: 0 8px 24px #24180814, 0 24px 64px #2418081f;
+  --line: rgb(56 52 44 / 15%);
+  --line-subtle: rgb(56 52 44 / 8%);
+
+  /* Elevation (DS-001 soft neutral-warm layers) */
+  --raised: 0 1px 2px rgb(37 37 36 / 5%), 0 4px 12px rgb(37 37 36 / 6%);
+  --overlay-shadow: 0 8px 24px rgb(37 37 36 / 10%), 0 24px 56px rgb(37 37 36 / 14%);
+
+  /* Typography stacks (system & existing fonts only) */
+  --font-display: 'Helvetica Neue', 'SF Pro Display', Arial, sans-serif;
+  --font-serif: Baskerville, 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Helvetica Neue', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+
+  /* Radii & motion */
   --radius: 16px;
   --pill: 999px;
   --ease: cubic-bezier(.22,.74,.23,1);
