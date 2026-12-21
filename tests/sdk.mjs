@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { createHash, randomUUID } from 'node:crypto'
 import { deepStrictEqual } from 'node:assert'
 import { loadEnv } from 'vite'
+import { readCloudflareHeaders } from './cloudflare-headers.mjs'
 
 const readJson=file=>JSON.parse(readFileSync(file,'utf8'))
 const pkg=readJson('package.json')
@@ -38,6 +39,8 @@ const origins={local:'http://127.0.0.1:4204/DWear/',pages:'https://abin4ni.githu
 const target=process.argv[2]??'local'
 check(Object.hasOwn(origins,target))
 const base=origins[target]
+// Intercepted responses use the exact policy emitted by the Cloudflare build.
+const staticHeaders=target==='cloudflare'?readCloudflareHeaders(service):{}
 const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome'})
 const ctx=await browser.newContext({serviceWorkers:'block'})
 const page=await ctx.newPage()
@@ -59,7 +62,7 @@ await ctx.route('**/*',async route=>{
       const path=u.pathname.slice(new URL(base).pathname.length)||'index.html'
       check(/^(index\.html|(assets|brand|demo)\/[\w.-]+)$/.test(path))
       if(path==='assets/'+sdkFile)loaded=true
-      return await route.fulfill({path:'dist/'+path})
+      return await route.fulfill({path:'dist/'+path,headers:staticHeaders})
     }
     check(u.origin===service && u.pathname.startsWith('/auth/v1/'))
     const headers={'access-control-allow-origin':'*','access-control-allow-methods':'GET,POST,OPTIONS',

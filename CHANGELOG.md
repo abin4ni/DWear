@@ -1,6 +1,13 @@
 # DWear 版本紀錄
 
-## 2026-12-21 · Cloudflare Pages 登入相容性（未發布）
+## 2026-12-21 · Cloudflare Pages 安全標頭（本機待發布）
+
+- 0.5.0-alpha.4。Vite 根目錄 production 建置產生 dist/_headers，限定腳本、API、圖片及 Worker 來源，阻擋嵌入與 MIME 嗅探。保留 GitHub Pages 子路徑，不更動 UI、Supabase 或正式同步開關。
+- 新增 Cloudflare 標頭與阻擋測試。SDK 測試套用實際輸出政策。部署後仍需核對正式 HTTP 回應與真實登入。
+
+## 2026-12-21 · Cloudflare Pages 登入相容性（已驗收）
+
+- 使用者已確認在新站成功以 Google 登入。此結果早於 CSP 發布。
 
 - 保持 0.5.0-alpha.4，新增 https://dwear.pages.dev/ 精確登入回呼白名單。保留 GitHub Pages 及本機開發、預覽網址。補上新舊站的 SDK 模擬驗證選項。正式同步維持關閉。
 

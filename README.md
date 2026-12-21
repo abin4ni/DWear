@@ -2,6 +2,20 @@
 
 V0.5.0-B.3（0.5.0-alpha.4）支援選用 Google 登入，並依身分分開儲存資料。延續既有功能，支援持久收藏、穿搭日誌、衣櫥統計與本機備份。可將衣物照片存入瀏覽器，依分類、標籤搜尋，並選擇一般隨機或依天氣搭配。初次開啟顯示 Demo Collection（11 件服裝與 1 雙鞋），可在標題下方切換 My Wardrobe。第一次儲存衣物就會切到自己的衣櫥。兩個來源獨立，記住上次選擇。
 
+## Cloudflare Pages 安全標頭
+
+Cloudflare 維持原建置指令，不用在後台另填標頭。只有 production 且 base 為 / 才輸出 dist/_headers。GitHub Pages 繼續用 /DWear/。Vite preview 會套用本機標頭，開發伺服器不受影響。先測根目錄再建置 GitHub Pages，因為第二次建置會取代 dist。
+
+~~~powershell
+npm.cmd run build -- --base=/
+node tests/cloudflare-headers.mjs
+node tests/sdk.mjs cloudflare
+npm.cmd run build
+node tests/sdk.mjs pages
+~~~
+
+詳見[發布計畫](docs/CLOUD_RELEASE.md)。登入相容性已由使用者確認，正式 Cloud Sync 維持關閉。
+
 ## 啟動
 
 建議 Node.js 22.12+ 或 Node.js 24，使用 npm。從專案根目錄執行。首次建立環境或依賴變更時才需要 npm ci。
