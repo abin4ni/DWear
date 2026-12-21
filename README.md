@@ -37,7 +37,8 @@ Menu → Data & Storage 可查看帳號、去重圖片容量、待送與衝突�
 1. 未設定 Supabase 時可直接使用 Guest。若要測試登入，在 D:\Github\DWear 將 .env.example 複製為 .env.local（已有檔案時直接編輯，避免覆蓋）。在 VITE_SUPABASE_URL 填入專案 HTTPS URL，VITE_SUPABASE_PUBLISHABLE_KEY 填入公開的 sb_publishable_ 金鑰。只使用這兩項設定，勿放入後端機密。
 2. 重新啟動 npm.cmd run dev，開啟 http://127.0.0.1:5173/。正式建置請重新執行 npm.cmd run build 與 npm.cmd run preview -- --port 4204 --strictPort，開啟 http://127.0.0.1:4204/DWear/。另一個可用的正式預覽連接埠是 4173。以 127.0.0.1 開啟，勿換成 localhost 或其他連接埠。
 3. 右上 Menu → Sign in → Continue with Google。授權後應回到原本路由，重新整理確認登入仍在。用非私密測試衣物驗收，切換帳號前請 Sign out。Continue as guest 不會搬移訪客資料。Cloud Sync 尚未啟用，同一帳號在不同來源、裝置或瀏覽器不會看到相同衣櫥。
-4. GitHub Pages 由使用者於 Settings → Secrets and variables → Actions → Variables 設定同名的兩個 Repository Variables。建置後公開可讀，僅能使用公開值。正式回傳網址為 https://abin4ni.github.io/DWear/。未填變數時仍可部署訪客模式。
+4. GitHub Pages 由使用者於 Settings → Secrets and variables → Actions → Variables 設定同名的兩個 Repository Variables。建置後公開可讀，僅能使用公開值。GitHub Pages 回傳網址為 https://abin4ni.github.io/DWear/。未填變數時仍可部署訪客模式。
+5. Cloudflare Pages 使用 npm run build -- --base=/，輸出 dist。Supabase 與程式皆需允許 https://dwear.pages.dev/，保留舊站與本機網址，不加入預覽分支萬用字元。Cloudflare 建置後執行 node tests/sdk.mjs cloudflare，預設 GitHub Pages 建置後執行 node tests/sdk.mjs pages。兩者使用真實 SDK 與模擬 Auth 回應。新舊站的本機資料分開保存，登入不會搬移舊衣櫥或開啟正式同步。
 5. 專案固定使用官方 @supabase/supabase-js 2.120.1。Vite 將套件打包為同源 JavaScript，設定有效且瀏覽器在線時載入。登入服務需可連線。授權採 PKCE，回傳在 React 掛載前處理，成功後由 SDK 管理工作階段，登入與還原以服務端 getUser 驗證。詳見 [帳號與安全規劃](docs/security/ACCOUNT_ISOLATION.md)。
 6. npm test 另建 guest-test 產物，無須修改 .env.local。tests/auth.mjs 建立記憶體版本，以模擬 SDK 和授權回應測試。正式建置保留現有設定。測試不對正式服務發送私人資料。
 7. 已有有效的本機設定時，先執行 npm.cmd run build，再執行 npm.cmd run test:sdk。這會另以 Chrome 載入 dist 的實際 SDK，攔截授權請求並模擬回應，核對 PKCE、工作階段還原、更新與登出。真實 Google 登入請依第 2、3 步另行驗收。

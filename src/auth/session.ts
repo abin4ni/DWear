@@ -3,7 +3,8 @@ import { authKey, configured, createAuth, timed, trustedRedirect } from './clien
 const pending=authKey+'.pending'
 const routes=['#/today','#/wardrobe','#/journal']
 const base=new URL(import.meta.env.BASE_URL,location.origin).href
-const allowed=['https://abin4ni.github.io/DWear/','http://127.0.0.1:5173/',
+const allowed=['https://dwear.pages.dev/','https://abin4ni.github.io/DWear/',
+  'http://127.0.0.1:5173/',
   'http://127.0.0.1:4173/DWear/','http://127.0.0.1:4204/DWear/']
 const failed='Sign-in unavailable. Continue as guest or try again online.'
 const cancelled='Sign-in cancelled. You can continue as guest.'

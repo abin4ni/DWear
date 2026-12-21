@@ -34,7 +34,10 @@ pass('Production output includes npm SDK and no CDN loader')
 const url=loadEnv('production','.','VITE_SUPABASE_').VITE_SUPABASE_URL?.trim()
 if(!url)throw Error('Run the configured production build first')
 const service=new URL(url).origin
-const base='http://127.0.0.1:4204/DWear/'
+const origins={local:'http://127.0.0.1:4204/DWear/',pages:'https://abin4ni.github.io/DWear/',cloudflare:'https://dwear.pages.dev/'}
+const target=process.argv[2]??'local'
+check(Object.hasOwn(origins,target))
+const base=origins[target]
 const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'chrome'})
 const ctx=await browser.newContext({serviceWorkers:'block'})
 const page=await ctx.newPage()

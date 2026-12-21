@@ -1,5 +1,9 @@
 # DWear 版本紀錄
 
+## 2026-12-21 · Cloudflare Pages 登入相容性（未發布）
+
+- 保持 0.5.0-alpha.4，新增 https://dwear.pages.dev/ 精確登入回呼白名單。保留 GitHub Pages 及本機開發、預覽網址。補上新舊站的 SDK 模擬驗證選項。正式同步維持關閉。
+
 ## 0.5.0-alpha.4 · 2026-12-21 · V0.5.0-B.3 已結案
 
 - 本機 165/165（既有 134、發布準備 27、啟動工具修正 4）。使用者在 DWear-Test 套用 20261221000300_restore.sql 後，ReleaseB3 回報 B.3 REAL PASS，包含 B.1 資料庫及 Storage 回歸、移轉、衝突處置、CAS、同鍵恢復與拒絕未授權操作。兩種驗收分開計算。
