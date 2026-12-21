@@ -1,5 +1,12 @@
 # DWear 版本紀錄
 
+## V0.6-B.1 · Personal Showroom & Anime.js Rack Engine（開發分支）
+
+- Wardrobe 改用固定下弧衣桿、夾式衣架與鞋類托架，移除該頁 Daily Pick，保留 Today。
+- 既有 Anime.js 5.1.0 控制有限列表的高阻尼吸附。Pointer Events、鍵盤、箭頭與低動態共用選取。
+- Rack / Grid 共用分類、查詢、狀態、排序與 ID。Garment Focus 顯示 Journal 穿著紀錄，私人單品沿用現有編輯和刪除確認。
+- 僅限本機驗收，實機 Safari、真實跨裝置同步和 B.2 材質精修尚未執行。
+
 ## V0.6-A.1 · Design Foundation & App Shell（開發分支）
 
 - Today 改為首頁，新增 Collection。App 與登入返回共用四頁路由，登出仍回 Wardrobe。

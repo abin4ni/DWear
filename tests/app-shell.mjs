@@ -1,11 +1,11 @@
-// Run after vite build --mode guest-test --base / and vite preview --mode guest-test --base / --port 4187.
+// Run after vite build --mode guest-test --base / and vite preview --mode guest-test --base / --port 4191.
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const out = resolve('../DWear.local/ProjectArchive/DWear/V0.6/V0.6-A.1/Screenshots')
-const base = 'http://127.0.0.1:4187/'
+const out = resolve('../DWear.local/ProjectArchive/DWear/V0.6/V0.6-B.1/Screenshots')
+const base = 'http://127.0.0.1:4191/'
 const browser = await chromium.launch({channel: 'chrome'})
 const errors = []
 const pass = label => console.log('PASS', label)
@@ -143,7 +143,10 @@ async function editor() {
     await closed()
     if(!i) {
       await click('Tops')
-      await page.locator('[aria-label="Nearby pieces"] button[aria-pressed=false]').first().click()
+      const other = page.locator('[data-track] button[aria-pressed=false]').first()
+      const name = await other.getAttribute('aria-label')
+      await other.click()
+      await button(name).and(page.locator('[aria-pressed=true]')).waitFor()
     }
   }
   await go('Collection')

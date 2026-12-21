@@ -1,52 +1,52 @@
 .rack {
-  position: absolute; width: min(58vw, 114vh); height: 50%; left: 50%; top: 24%;
-  transform: translateX(-50%); isolation: isolate; user-select: none; -webkit-user-select: none;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background: radial-gradient(ellipse at 50% 40%,var(--paper-white),transparent 70%);
 }
-.rack::after {
-  content: ''; position: absolute; width: 112%; left: -6%; bottom: -14%; height: 19%; z-index: -1;
-  background: radial-gradient(ellipse at 50% 62%, #51351b29, transparent 49%),
-    radial-gradient(ellipse at 18% 37%, #50342126, transparent 23%),
-    radial-gradient(ellipse at 82% 37%, #50342126, transparent 23%);
-  filter: blur(10px);
+.rack::before, .rack::after {
+  content: ''; position: absolute; inset: 0 auto 0 0;
+  width: var(--inset); background: linear-gradient(90deg,var(--stage),var(--line-subtle));
+  mask-image: linear-gradient(transparent,black 5%,black 72%,transparent);
 }
-.rail { width: 93%; left: 3.5%; position: absolute; height: 30%; top: 0; }
-.hangers { position: absolute; inset: 0; cursor: grab; touch-action: pan-y pinch-zoom; transition: transform .32s var(--ease); }
-.hangers[data-dragging="true"] { cursor: grabbing; transition: none; }
-.garment {
-  position: absolute; top: -1%; left: 0; width: 100%; height: 100%; cursor: inherit;
-  transform-origin: 50% 0; pointer-events: none;
-  transform: translate(var(--x), var(--y)) scale(var(--scale)) perspective(1500px) rotateY(var(--angle)) rotateZ(var(--tilt));
-  opacity: var(--alpha); filter: blur(var(--blur)) drop-shadow(0 4px 5px #331b091a);
-  transition: transform .54s var(--ease), filter .42s ease, opacity .38s;
+.rack::after { left:auto; right:0; transform:scaleX(-1); }
+.rail, .track { position:absolute; inset:0; width:100%; height:100%; }
+.socket {
+  position:absolute; top:var(--axis); left:var(--inset); transform:translate(-50%,-50%);
+  width:12px; height:26px; border-radius:4px;
+  background:linear-gradient(#847f74,#dedad0 34%,#aba698 62%,#696457);
+  box-shadow: 2px 2px 5px var(--line);
 }
-.garment img {
-  position: absolute; width: 46%; height: 91%; top: 10%; left: 27%; object-fit: contain; object-position: center top;
-  pointer-events: auto; -webkit-user-drag: none; transition: transform .32s var(--ease);
+.socket + .socket { left:calc(100% - var(--inset)); }
+.track, .anchor { touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-select:none; cursor:grab; }
+.track { z-index:1; }
+.track[data-dragging], .track[data-dragging] button { cursor:grabbing; }
+.anchor {
+  position:absolute; left:0; top:0; width:var(--breadth); height:var(--length);
+  pointer-events:none; visibility:hidden; -webkit-touch-callout:none;
 }
-.garment:focus-visible { outline: none; }
-.garment:focus-visible img { outline: 2px solid var(--focus); outline-offset: 4px; }
-.hanger { position: absolute; left: 44%; top: 0; width: 12%; height: 14%; }
-.prev, .next { position: absolute; top: 53%; z-index: 8; transform: translateY(-50%); }
-.prev { left: -2%; }
-.next { right: -2%; }
-@media (hover: hover) {
-  .garment:hover img { transform: translateY(-1.6%) scale(1.012); }
+.layer {
+  position:absolute; inset:0; transform-origin:50% 0; pointer-events:auto;
+  --hook-width:min(calc(var(--breadth) * .55), calc(var(--length) * .47));
+  --gap:calc(var(--hook-width) * .17);
 }
-@media (max-width: 950px) and (orientation: portrait), (max-width: 740px) {
-  .rack { width: 94%; height: min(49%, 58vw); top: 48%; transform: translate(-50%, -50%); }
-  .garment img { width: 54%; left: 23%; }
-  .rail { width: 94%; left: 3%; }
-  .prev { left: 0; }
-  .next { right: 0; }
+.layer[data-kind="Bottoms"] { --gap:calc(var(--hook-width) * .21); }
+.hanger { position:absolute; width:var(--hook-width); left:50%; top:0; transform:translateX(-50%); overflow:visible; }
+.layer img {
+  position:absolute; top:var(--gap); left:0; width:100%; height:calc(100% - var(--gap));
+  object-fit:contain; object-position:center top; -webkit-user-drag:none;
+  filter:drop-shadow(1px 6px 4px rgb(55 47 36 / 12%));
 }
-@media (max-width: 600px) and (orientation: portrait) {
-  .rack { width: 96%; height: min(46%, 79vw); top: 47%; }
-  .garment[data-depth="5"], .garment[data-depth="4"] { visibility: hidden; }
-  .garment img { width: 72%; left: 14%; }
-  .hanger { left: 40%; width: 20%; }
-  .prev { left: 4%; }
-  .next { right: 4%; }
+.layer::after {
+  content:''; position:absolute; bottom:-16px; left:10%; width:80%; height:20px;
+  background:radial-gradient(ellipse,var(--line),transparent 68%);
 }
-@media (max-height: 475px) and (orientation: landscape) {
-  .rack { width: min(65vw, 104vh); height: 46%; top: 21%; transform: translateX(-50%); }
+.layer[data-kind="Shoes"] img { top:28%; height:44%; object-position:center bottom; }
+.layer[data-kind="Shoes"]::after {
+  bottom:27%; left:8%; width:84%; height:6px; background:linear-gradient(var(--paper-white),var(--muted));
+  box-shadow:0 5px 8px var(--line);
 }
+.prev,.next { position:absolute; top:54%; transform:translateY(-50%); z-index:2; }
+.prev { left:clamp(12px,3vw,54px); }
+.next { right:clamp(12px,3vw,54px); }
+.rack [aria-disabled=true] { opacity:.45; cursor:default; }

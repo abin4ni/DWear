@@ -89,7 +89,11 @@ export function App() {
     const timer = setTimeout(() => setAdded(undefined), 8000)
     return () => clearTimeout(timer)
   }, [added])
-  const editing = panel === 'edit' ? personal.items.find(p => p.id === selection.id) : undefined
+  const editingId = useRef<string | undefined>(undefined)
+  const editing = panel === 'edit' ? personal.items.find(p => p.id === editingId.current) : undefined
+  useEffect(() => {
+    if (panel === 'edit' && !editing) show(undefined)
+  }, [panel, editing])
   function close() {
     const origin = addOrigin.current
     addOrigin.current = undefined
@@ -123,6 +127,7 @@ export function App() {
   function edit(piece: Piece) {
     if (!piece.demo) {
       setSelection({ ...selection, id: piece.id })
+      editingId.current = piece.id
       show('edit')
     }
   }
@@ -151,7 +156,7 @@ export function App() {
   }
   return <>
     <AppShell page={page} open={open}>
-      {page === 'Wardrobe' && <Wardrobe key={source} {...controls} pieces={pieces} selection={selection} onChange={setSelection} edit={edit} choose={choose}/>}
+      {page === 'Wardrobe' && <Wardrobe key={source} {...controls} pieces={pieces} selection={selection} onChange={setSelection} edit={edit} entries={personal.journal}/>}
       {page === 'Today' && <Today key={source} {...controls} look={look} weather={weather} saved={saved}
         pending={saving || personal.loading || !!personal.error}
         onWear={() => {
@@ -178,12 +183,12 @@ export function App() {
       }}>View piece →</button>
     </div>}
     {message && <button className={styles.toast} role="status" onClick={()=>setMessage('')}>{message}</button>}
-    {panel === 'login' ? <Login close={close} hasData={!!(personal.items.length||personal.journal.length||personal.favorites.length||personal.error||personal.loading)}/> : panel === 'storage' ? <DataStorage close={close} backup={()=>show('backup')}/> : panel === 'backup' ? <Backup close={close}/> : panel === 'add' || panel === 'edit' ? <Editor current={editing} close={close}
+    {panel === 'login' ? <Login close={close} hasData={!!(personal.items.length||personal.journal.length||personal.favorites.length||personal.error||personal.loading)}/> : panel === 'storage' ? <DataStorage close={close} backup={()=>show('backup')}/> : panel === 'backup' ? <Backup close={close}/> : panel === 'edit' && !editing ? null : panel === 'add' || panel === 'edit' ? <Editor current={editing} close={close}
       category={selection.category === 'All' ? 'Tops' : selection.category}
       save={async (details, photos) => {
         const item = await personal.save(details, editing, photos)
         if (editing && (item.status === 'Laundry' || item.category !== editing.category)) forget(item.id)
-        if (editing || page === 'Wardrobe') {
+        if (!editing && page === 'Wardrobe') {
           switchTo('personal')
           setSelection({ category: 'All', id: item.id })
         }
@@ -197,7 +202,6 @@ export function App() {
         if (!editing) return
         await personal.remove(editing)
         forget(editing.id)
-        setSelection({ category: 'All' })
         close()
       }}/> : panel && <Panel key={panel} name={panel} pieces={pieces} source={source} show={open}
         close={close} unavailable={stars.length-favorites.length} favorites={favorites} choose={i => choose(favorites[i])} select={focus}/>}
