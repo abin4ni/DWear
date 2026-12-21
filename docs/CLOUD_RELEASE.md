@@ -1,5 +1,23 @@
 # DWear 正式同步發布計畫
 
+## V0.5.0-C.1 · Cloudflare Pages 部署核對（同步關閉）
+
+沿用已部署的 [dwear.pages.dev](https://dwear.pages.dev/)。依 alpha.5 交接，Google 登入、正式標頭 4/4、00300 與 PRODUCTION SMOKE PASS 已完成。下方早期規劃為歷史紀錄。本階段不重建專案、不執行 SQL 或權限寫入測試，也不執行 CLOUD_LAUNCH 的啟用步驟。
+
+1. Pages 專案沿用 main、儲存庫根目錄、Node 22.12+ 或 24。Build command 用 `npm run build -- --base=/`，Output directory 用 `dist`。GitHub Pages 保留 `npm run build` 與 `/DWear/`。兩者共用程式碼，本機後一次建置會取代 dist。
+2. Production 的 `VITE_SUPABASE_URL` 填 `https://maowwyeuvzlavceyofwv.supabase.co`，`VITE_SUPABASE_PUBLISHABLE_KEY` 用同專案的公開 publishable key。兩者供登入使用。勿填 secret、service role 或 Google secret。Production 和 Preview 都移除 `DWEAR_CLOUD_SYNC`，Preview 不提供正式 Auth 設定。DWear-Test 僅用隔離測試工具。
+3. 正式 Supabase 的 Authentication → URL Configuration 核對 [Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls) 包含 `https://dwear.pages.dev/` 與 `https://abin4ni.github.io/DWear/`，保留尾斜線，不加 hash 或預覽萬用字元。登入後由前端恢復分頁。測試專案不加入正式站網址。
+4. 既有 Google 登入已通過，沿用同一 Supabase 專案無須更換 OAuth client。依 [Google 設定](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) 核對 JavaScript origin 為 `https://dwear.pages.dev`，Google redirect URI 維持 `https://maowwyeuvzlavceyofwv.supabase.co/auth/v1/callback`。
+5. 使用者日後發布新版後，核對首頁 HTTP 200、CSP、Referrer-Policy、X-Content-Type-Options、X-Frame-Options。切換 Wardrobe、Today、Journal 並重整，確認圖片與 Console。用專用帳號登入、重整、登出，確認返回根網址、Guest 資料保留且同步關閉。用示範資料檢查 Favorites、Insights、Backup。兩站的 IndexedDB 分開，換站前在舊站匯出 .dwear，於相同身分還原並核對，保留舊站資料。
+
+本機隔離檢查用 `node tests/check-deployment.mjs`。兩種建置的 SDK 與 CSP 測試順序見 [README](../README.md)。
+
+## 2026-12-21 · Cloud Sync Launch · 0.5.0-alpha.5
+
+本機候選版已加入正式站專用建置開關、每個帳號與裝置的同意流程、暫停與恢復，以及舊資料移轉審查。正式環境結構與核心權限抽測由使用者完成。新前端尚未部署，正式跨裝置與實機 Safari 待驗收。詳見[啟用方式與驗收](‌CLOUD_LAUNCH.md)。
+
+## 先前版本紀錄
+
 2026-12-21 · 0.5.0-alpha.4 · 使用者已部署 https://dwear.pages.dev/ 並完成 Google 登入驗收。CSP 已在本機整合，正式站套用後仍待驗證。正式同步關閉。
 
 ## 目前狀態

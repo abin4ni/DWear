@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 
-const dir=resolve('../DWear.local/ProjectArchive/DWear/V0.5.0-B.3')
+const dir=resolve('../DWear.local/ProjectArchive/DWear/V0.5.0-C.1')
 const base='http://127.0.0.1:4204/DWear/'
 const results=[]
 const pass=label=>{results.push(label);console.log('PASS',label)}
@@ -35,7 +35,7 @@ async function bundle(configured){
   // In-memory fixture only. No real credentials or persisted test builds.
   process.env.VITE_SUPABASE_URL=configured?service:''
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY=configured?'sb_publishable_mock_only':''
-  const output=await build({plugins:[{
+  const output=await build({mode:'auth-test',plugins:[{
     name:'mock-installed-sdk',
     enforce:'pre',
     resolveId(id){if(id==='@supabase/supabase-js')return '\\0mock-auth-sdk'},

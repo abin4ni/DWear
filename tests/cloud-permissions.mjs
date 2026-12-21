@@ -1,6 +1,6 @@
 // Opt-in ONLY. Uses HTTPS Data/Storage APIs with ordinary identities, never SQL.
 import { readFileSync } from 'node:fs'
-import { parseEnv } from 'node:util'
+import { verifyTarget } from './cloud-safety.mjs'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { png, sha, testStorage } from './cloud-storage.mjs'
 
@@ -126,8 +126,7 @@ async function run(){
   if(process.env.DWEAR_TEST_STDIN==='1')check((config.DWEAR_STORAGE_ONLY===true)===storageOnly)
 
   check(/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(host))
-  const primary=parseEnv(readFileSync(new URL('../.env.local',import.meta.url),'utf8')).VITE_SUPABASE_URL
-  check(primary && new URL(primary).hostname!==new URL(host).hostname)
+  verifyTarget(host,readFileSync(new URL('../.env.local',import.meta.url),'utf8'))
   check(config.DWEAR_TEST_CONFIRM===new URL(host).hostname && /^sb_publishable_[\w-]+$/.test(key))
   check(A.jwt && B.jwt && A.jwt!==B.jwt)
   step='ordinary identities'

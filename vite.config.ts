@@ -23,7 +23,13 @@ export default defineConfig(({ command, isPreview, mode }) => {
   const env = isolated ? {} : loadEnv(mode, '.', 'VITE_SUPABASE_')
   const url = env.VITE_SUPABASE_URL?.trim().replace(/\/$/, '') ?? ''
   const key = env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ?? ''
+  const productionUrl = 'https://maowwyeuvzlavceyofwv.supabase.co'
+  if (!isolated && mode !== 'guest-test' && url && url !== (mode === 'auth-test' ? 'https://fixture-only.supabase.co' : productionUrl)) {
+    throw new Error('Unexpected Supabase project for DWear. Check VITE_SUPABASE_URL.')
+  }
   const valid = mode !== 'guest-test' && /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) && /^sb_publishable_[\w-]+$/.test(key)
+  const launch = command === 'build' && mode === 'production' && valid &&
+    url === productionUrl && process.env.DWEAR_CLOUD_SYNC === 'enabled'
   const headers = securityHeaders(valid ? url : '')
   let rootBuild = false
   return {
@@ -44,6 +50,7 @@ export default defineConfig(({ command, isPreview, mode }) => {
     build: { outDir: isolated ? 'node_modules/.dwear-sync-test' : mode === 'guest-test' ? 'node_modules/.dwear-guest-test' : 'dist' },
     envPrefix: 'DWEAR_PUBLIC_',
     define: {
+      'import.meta.env.DWEAR_CLOUD_SYNC': JSON.stringify(launch),
       'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(valid ? url : ''),
       'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(valid ? key : ''),
     },

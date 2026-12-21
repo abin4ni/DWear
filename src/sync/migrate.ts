@@ -62,7 +62,7 @@ export async function review(source:'Guest'|'Account'){
   const jobs:Job[]=[], photos=new Map<string,Blob>()
   let duplicates=0, conflicts=0, skipped=0, extra=0
   const records=new Set(state.imported)
-  const remote=import.meta.env.MODE==='sync-test'&&syncEnabled()?new Remote(id):undefined
+  const remote=syncEnabled()?new Remote(id):undefined
   const existing=new Map<string,unknown>()
   for(const row of target.garments)existing.set(slot('garments',row.id),row)
   for(const row of target.favorites)existing.set(slot('favorites',favoriteId(row)),row)

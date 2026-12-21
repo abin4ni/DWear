@@ -1,4 +1,4 @@
-import { scoped, syncEnabled } from '../auth/session'
+import { cloudAvailable, scoped, syncEnabled } from '../auth/session'
 import { refresh } from '../sync/queue'
 import { savePreference } from '../sync/db'
 import { preferenceFailed } from '../sync/controller'
@@ -53,7 +53,13 @@ export function useWeather() {
       window.addEventListener(refresh,update)
       return ()=>window.removeEventListener(refresh,update)
     }
-    try { localStorage.setItem(scoped(key), JSON.stringify(settings)); setUnsaved(false) }
+    // A new device must not look like a pending migration just because it rendered defaults.
+    try {
+      if(cloudAvailable() && !settings.auto && settings.mode==='Auto' && !settings.enabled &&
+       settings.manual.low===18 && settings.manual.high===26 && settings.offset===0 &&
+       localStorage.getItem(scoped(key))===null)return
+      localStorage.setItem(scoped(key), JSON.stringify(settings)); setUnsaved(false)
+    }
     catch { setUnsaved(true) }
   }, [settings])
   useEffect(() => {

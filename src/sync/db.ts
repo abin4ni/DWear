@@ -1,6 +1,6 @@
 import { sessionSignal, owner, scoped, syncEnabled } from '../auth/session'
 import { transaction } from '../data/storage'
-import { queue, refresh, type Job, type Meta } from './queue'
+import { prefKeys, queue, refresh, type Job, type Meta } from './queue'
 
 export function assertActive(id:string){
   if(id==='guest'||owner()!==id||sessionSignal.aborted)throw Error('Inactive account')
@@ -18,6 +18,19 @@ export function openState(id:string, mode:IDBTransactionMode, edit:(state:Meta, 
         edit(state,tx,abort)
         if(mode==='readwrite')store.put(state,'state')
       }catch{abort('Sync transaction stopped.')}
+    }
+  })
+}
+
+// An account DB is created on sign-in, even on a brand-new device.
+// Never queue existing data just because the user allowed future sync.
+export function unlockEmptyAccount(id:string){
+  return openState(id,'readwrite',(state,tx)=>{
+    if(!state.legacy||state.migration||state.conflict||Object.keys(state.heads).length||
+       Object.keys(state.prefs).length||prefKeys.some(k=>localStorage.getItem(scoped(k))!==null))return
+    const counts=['garments','images','favorites','journal','outbox'].map(k=>tx.objectStore(k).count())
+    counts[counts.length-1].onsuccess=()=>{
+      if(counts.every(c=>c.result===0))tx.objectStore('sync').put({...state,legacy:false},'state')
     }
   })
 }

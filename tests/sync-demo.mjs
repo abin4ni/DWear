@@ -5,7 +5,9 @@ import { readFile } from 'node:fs/promises'
 import { assets } from './sync-browser.mjs'
 import { mockCloud } from './sync-mock.mjs'
 
-const base='http://127.0.0.1:4213/DWear/'
+const port=Number(process.env.DWEAR_PREVIEW_PORT??4213)
+if(!Number.isInteger(port)||port<1024||port>65535)throw Error('Invalid local port')
+const base='http://127.0.0.1:'+port+'/DWear/'
 const origin=new URL(base)
 const files=await assets()
 const trial={owner:randomUUID(),run:randomUUID(),label:'Local mock',expires:Date.now()+86400000}

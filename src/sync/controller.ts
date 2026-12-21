@@ -1,5 +1,5 @@
-import { expireSyncSession, owner, sessionSignal, syncEnabled } from '../auth/session'
-import { mirror, openState, snapshot } from './db'
+import { paused, expireSyncSession, owner, sessionSignal, syncEnabled } from '../auth/session'
+import { mirror, openState, snapshot, unlockEmptyAccount } from './db'
 import { synchronize } from './engine'
 import { Remote, SyncFault } from './remote'
 import { wake } from './queue'
@@ -19,7 +19,8 @@ const render=(next:Status)=>{
 export const preferenceFailed=()=>render({phase:'Sync needs attention',reason:'Could not save preference'})
 
 export function startSync(){
-  if(!syncEnabled())return
+  if(!syncEnabled()||paused())return
+  if(!navigator.locks||typeof BroadcastChannel==='undefined'){render({phase:'Sync needs attention',reason:'Browser support required'});return}
   const id=owner()
   let live=true, running=false, again=false
   let timer:number|undefined
@@ -99,12 +100,17 @@ export function startSync(){
     schedule(300)
   }
   const online=()=>void run()
+  const foreground=()=>{
+    if(document.visibilityState==='visible' && navigator.onLine && !running &&
+       Date.now()-(view.last??0)>30000)schedule(350)
+  }
   const offline=()=>{clearTimeout(timer);show('Offline · Saved locally')}
   const stop=()=>{
     live=false
     clearTimeout(timer)
     channel.close()
     window.removeEventListener(wake,queued)
+    document.removeEventListener('visibilitychange',foreground)
     window.removeEventListener('online',online)
     window.removeEventListener('offline',offline)
     sessionSignal.removeEventListener('abort',stop)
@@ -130,10 +136,12 @@ export function startSync(){
   }
   manual=()=>void run(true)
   window.addEventListener(wake,queued)
+  if(import.meta.env.DWEAR_CLOUD_SYNC)document.addEventListener('visibilitychange',foreground)
   window.addEventListener('online',online)
   window.addEventListener('offline',offline)
   sessionSignal.addEventListener('abort',stop,{once:true})
-  void snapshot(id).then(({state})=>{
+  const ready=import.meta.env.DWEAR_CLOUD_SYNC?unlockEmptyAccount(id):Promise.resolve()
+  void ready.then(()=>snapshot(id)).then(({state})=>{
     if(!active())return
     if(!state.legacy && Object.keys(state.prefs).length)mirror(state.prefs,true)
     void run()

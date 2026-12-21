@@ -1,5 +1,9 @@
 # DWear B.3 · 資料移轉與衝突解決
 
+## 2026-12-21 · Cloud Sync Launch · 0.5.0-alpha.5
+
+本機候選版已加入正式站專用建置開關、每個帳號與裝置的同意流程、暫停與恢復，以及舊資料移轉審查。正式環境結構與核心權限抽測由使用者完成。新前端尚未部署，正式跨裝置與實機 Safari 待驗收。詳見[啟用方式與驗收](‌CLOUD_LAUNCH.md)。
+
 ## 來源及授權
 
 從 Menu → Data & Storage 查看目前身分。Guest 仍使用 dwear-wardrobe v2，沒有帳號移轉權限。登入帳號用 dwear-wardrobe.<UUID> v3，既有衣物、圖片、收藏及日誌不變，增加 sync、outbox。舊版程式若固定用 v2 開啟已升級帳號會遇到 VersionError，請先備份，不要降版或清除網站資料。

@@ -1,5 +1,14 @@
 # DWear 版本紀錄
 
+## V0.5.0-C.1 · 部署準備
+
+- 沿用本機 0.5.0-alpha.5 候選版與既有雙路徑建置。新增 [Cloudflare Pages 部署核對](docs/CLOUD_RELEASE.md)，正式同步保持關閉。
+- 阻擋網站誤用其他 Supabase 專案，測試工具即使本機設定錯置也拒絕正式主機。新增離線隔離檢查，分開保存本輪回歸紀錄。
+
+## 2026-12-21 · Cloud Sync Launch · 0.5.0-alpha.5
+
+本機候選版已加入正式站專用建置開關、每個帳號與裝置的同意流程、暫停與恢復，以及舊資料移轉審查。正式環境結構與核心權限抽測由使用者完成。新前端尚未部署，正式跨裝置與實機 Safari 待驗收。詳見[啟用方式與驗收](‌docs/CLOUD_LAUNCH.md)。
+
 ## 2026-12-21 · Cloudflare Pages 安全標頭（本機待發布）
 
 - 0.5.0-alpha.4。Vite 根目錄 production 建置產生 dist/_headers，限定腳本、API、圖片及 Worker 來源，阻擋嵌入與 MIME 嗅探。保留 GitHub Pages 子路徑，不更動 UI、Supabase 或正式同步開關。

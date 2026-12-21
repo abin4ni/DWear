@@ -1,4 +1,4 @@
-import { sessionSignal } from '../auth/session'
+import { cloudHeaders, sessionSignal } from '../auth/session'
 import { assertActive, type Table } from './queue'
 
 export type Row={
@@ -12,8 +12,7 @@ export function ensure(condition:unknown):asserts condition {
   if(!condition)throw new SyncFault('attention')
 }
 
-// Only the isolated build has a transport. Its local browser harness authenticates
-// outside the page and only forwards the five tables and the owner's private path.
+// The loopback harness and production transport are mutually exclusive.
 export class Remote {
   constructor(readonly id:string){}
   private async send(path:string,method='GET',body?:object){
@@ -24,10 +23,15 @@ export class Remote {
     const timer=setTimeout(cancel,path.startsWith('/storage/')?90000:15000)
     try {
       const image=body instanceof Blob
-      const response=await fetch('/__sync'+path,{
+      const authorization=import.meta.env.MODE==='sync-test'?{}:await cloudHeaders(this.id)
+      if(!authorization)throw new SyncFault('session')
+      assertActive(this.id)
+      const endpoint=import.meta.env.MODE==='sync-test'?'/__sync':import.meta.env.VITE_SUPABASE_URL
+      const response=await fetch(endpoint+path,{
+        referrerPolicy:'no-referrer',
         method,credentials:'omit',redirect:'error',signal:controller.signal,cache:'no-store',
-        headers:image?{'Content-Type':body.type,'x-upsert':'false'}:
-          body?{'Content-Type':'application/json',Prefer:'return=representation'}:{},
+        headers:{...authorization,...(image?{'Content-Type':body.type,'x-upsert':'false'}:
+          body?{'Content-Type':'application/json',Prefer:'return=representation'}:{})},
         body:image?body:body?JSON.stringify(body):undefined
       })
       if(response.status===401)throw new SyncFault('session')

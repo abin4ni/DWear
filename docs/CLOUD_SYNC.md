@@ -1,5 +1,11 @@
 # DWear 同步引擎 · 0.5.0-alpha.4
 
+## 2026-12-21 · Cloud Sync Launch · 0.5.0-alpha.5
+
+本機候選版已加入正式站專用建置開關、每個帳號與裝置的同意流程、暫停與恢復，以及舊資料移轉審查。正式環境結構與核心權限抽測由使用者完成。新前端尚未部署，正式跨裝置與實機 Safari 待驗收。詳見[啟用方式與驗收](‌CLOUD_LAUNCH.md)。
+
+## 先前版本紀錄
+
 B.2 只在隔離測試模式啟用。正式建置、一般開發模式與 Guest 都沒有同步傳輸。正式登入仍由既有 Supabase SDK 處理，登入本身不授予上傳同意。參閱 [DWear-Test 驗收](security/SYNC_TEST.md) 和 [帳號邊界](security/ACCOUNT_ISOLATION.md)。
 
 ## 哪些資料可以離開裝置

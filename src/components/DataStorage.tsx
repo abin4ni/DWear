@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { exportBackup } from '../data/backup'
-import { account, owner, sessionSignal, syncEnabled } from '../auth/session'
+import { account, owner, sessionSignal, syncEnabled, cloudAvailable, paused, setCloudConsent } from '../auth/session'
 import { capacity, commitImport, overview, pauseImport, review, type Plan } from '../sync/migrate'
 import { status, subscribe, syncNow } from '../sync/controller'
 import { Dialog } from './Dialog'
@@ -89,6 +89,7 @@ export function DataStorage({close,backup}:{close:()=>void;backup:()=>void}){
   const [consent,agree]=useState(false)
   const [tick,update]=useState(0)
   const name=account()?.name??'Guest'
+  const [allow,setAllow]=useState(false)
   const localMock=name==='Local mock'
   const m=info?.meta?.migration,c=info?.meta?.conflict
   const legacy=syncEnabled()&&info?.meta?.legacy
@@ -124,29 +125,40 @@ export function DataStorage({close,backup}:{close:()=>void;backup:()=>void}){
       </dl>
       <p>{Object.keys(plan.prefs).map(k=>k==='dwear.collection'?'Collection':'Weather & comfort').join(' · ')||'No settings selected'}</p>
       <p>Only personal items and available settings (collection, weather including saved location). Source collection retained. {plan.skipped} overlapping or incomplete entries excluded. Demo outfits stay local.</p>
-      <label><input type="checkbox" checked={consent} onChange={e=>agree(e.target.checked)}/> Import to {name}{plan.cloud?(localMock?' and sync to the local simulator':' and sync to the isolated test project'):' on this device only'}.</label>
+      <label><input type="checkbox" checked={consent} onChange={e=>agree(e.target.checked)}/> Import to {name}{plan.cloud?cloudAvailable()?' and sync to DWear Cloud':(localMock?' and sync to the local simulator':' and sync to the isolated test project'):' on this device only'}.</label>
       <div className={styles.buttons}><button onClick={back}>Cancel</button>
       <button className={css.primary} disabled={!consent||(!plan.jobs.length&&plan.guest)} onClick={()=>run(async()=>{await commitImport(plan,consent);back()})}>Import collection</button></div>
-    </>:import.meta.env.MODE==='sync-test'&&compare&&c?<><Compare c={c} items={info!.data.garments}
+    </>:syncEnabled()&&!paused()&&compare&&c?<><Compare c={c} items={info!.data.garments}
         choose={choice=>run(async()=>{await resolveConflict(c,choice);back()})}/>
         <button className={css.secondary} onClick={back}>Decide later</button></>:<>
-      <p>Account · {name}<br/>Sync status · {syncEnabled()?state.phase:'Not enabled'}
+      <p>Account · {name}<br/>Sync status · {paused()?'Paused':syncEnabled()?state.phase:'Not enabled'}
         {syncEnabled()&&<><br/>Last synced · {state.last?new Date(state.last).toLocaleString():'Never'}</>}</p>
-      {syncEnabled()&&<button className={css.secondary} disabled={!navigator.onLine||state.phase==='Syncing…'} onClick={syncNow}>Sync now</button>}
+      {cloudAvailable()&&(!syncEnabled()||paused()?<section className={styles.cloud}>
+        <strong>{paused()?'Resume Cloud Sync':'Cloud Sync'}</strong>
+        <p>Sync clothing, original and edited photos, favorites, journal and settings, including your saved weather location.</p>
+        <p>{paused()?'Pending changes will be sent when you resume.':'Review existing items before uploading. Guest data stays local.'}</p>
+        <label><input type="checkbox" checked={allow} onChange={e=>setAllow(e.target.checked)}/> Allow automatic sync on this device.</label>
+        <button className={css.primary} disabled={!allow||!navigator.onLine}
+          onClick={()=>run(async()=>setCloudConsent('enabled'))}>{paused()?'Resume sync':'Enable Cloud Sync'}</button>
+      </section>:<section className={styles.cloud}>
+        <button className={css.secondary} onClick={()=>run(async()=>setCloudConsent('paused'))}>Pause sync</button>
+        <small>Edits stay queued until you resume. Cloud copies are retained.</small>
+      </section>)}
+      {syncEnabled()&&!paused()&&!legacy&&<button className={css.secondary} disabled={!navigator.onLine||state.phase==='Syncing…'} onClick={syncNow}>Sync now</button>}
       {m&&<div className={styles.progress} role="status">
         <strong>{m.finished?'Import complete':m.paused?'Import paused':m.failure&&state.phase==='Sync needs attention'?'Import needs attention':'Import in progress'}</strong>
         <progress max={m.total||1} value={m.finished?m.total||1:m.done}/>
         {m.done} completed · {m.total-m.done-(m.inFlight?1:0)} waiting · {m.inFlight?1:0} to verify
         {m.failure&&state.phase==='Sync needs attention'&&<p>{m.failure}</p>}
-        {!m.finished&&<button className={css.secondary} onClick={()=>run(()=>pauseImport(m.id,!m.paused))}>{m.paused?'Resume import':'Cancel remaining'}</button>}
+        {!m.finished&&!paused()&&<button className={css.secondary} onClick={()=>run(()=>pauseImport(m.id,!m.paused))}>{m.paused?'Resume import':'Cancel remaining'}</button>}
         {m.paused&&<p>Already uploaded items stay in place. Sync is paused until you resume.</p>}
       </div>}
       {m&&<button onClick={()=>run(()=>downloadRecovery(m.id))}>Export pre-import backup</button>}
-      {c&&<button className={css.primary} onClick={()=>show(true)}>Resolve conflicts</button>}
+      {c&&syncEnabled()&&!paused()&&<button className={css.primary} onClick={()=>show(true)}>Resolve conflicts</button>}
       {info&&<Summary info={info}/>}
-      {account()&&info&&(!m||m.finished)&&!c&&<>
+      {account()&&!paused()&&info&&(!cloudAvailable()||legacy||!!info.guest)&&(!m||m.finished)&&!c&&<>
         <strong>Import local wardrobe</strong>
-        <p>{legacy?'Account data awaiting review.':info.guest?'Guest collection found.':'No Guest pieces found.'} Nothing moves without approval.</p>
+        <p>{legacy?'Review your local account before syncing.':info.guest?'Guest collection found.':'No Guest pieces found.'} Nothing moves without approval.</p>
         <div className={styles.buttons}><button className={css.secondary} onClick={()=>run(async()=>preview(await review(legacy?'Account':'Guest')))}>Review import</button>
         <button onClick={close}>Keep local for now</button></div>
       </>}

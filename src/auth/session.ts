@@ -16,7 +16,29 @@ let unmount=()=>{}
 const lifetime=new AbortController()
 export const sessionSignal=lifetime.signal
 export const syncBuild=import.meta.env.MODE==='sync-test'
-export const syncEnabled=()=>syncBuild && !!identity && !leaving
+const consentKey=()=>scoped('dwear.cloud.v1')
+type Consent='enabled'|'paused'
+let consent:Consent|undefined
+export const cloudAvailable=()=>import.meta.env.DWEAR_CLOUD_SYNC && !!identity && !leaving &&
+  base==='https://dwear.pages.dev/' && location.pathname==='/' && !window.frameElement && window.top===window.self
+export const syncEnabled=()=>(syncBuild || import.meta.env.DWEAR_CLOUD_SYNC) && !!identity && !leaving && (syncBuild || (cloudAvailable() && !!consent))
+export const paused=()=>cloudAvailable() && consent==='paused'
+export function setCloudConsent(next:Consent){
+  if(!cloudAvailable() || (next==='paused'&&!consent))throw Error('Sign in again.')
+  if(next==='enabled' && (!navigator.locks || typeof BroadcastChannel==='undefined'))throw Error('Sync is unavailable in this browser.')
+  try{localStorage.setItem(consentKey(),next)}catch{throw Error('Unable to save this device setting.')}
+  restart()
+}
+
+// Recheck owner and consent after SDK refresh, immediately before each request.
+export async function cloudHeaders(id:string){
+  if(!auth||!cloudAvailable()||consent!=='enabled'||id!==owner())return
+  const {data,error}=await timed(auth.getSession())
+  const session=data.session
+  if(error||!session||session.user.id!==id||session.user.is_anonymous||session.user.role!=='authenticated'||
+    !cloudAvailable()||localStorage.getItem(consentKey())!=='enabled'||id!==owner())return
+  return {apikey:import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string,Authorization:'Bearer '+session.access_token}
+}
 let isolatedLogout: (()=>void)|undefined
 export const account=()=>identity
 export const owner=()=>identity?.id??'guest'
@@ -51,6 +73,11 @@ function restart(){
 }
 export function expireSyncSession(){
   if(!syncEnabled())return
+  // A persistent API 401 must not create a page reload loop.
+  if(cloudAvailable()){
+    consent='paused'
+    try{localStorage.setItem(consentKey(),'paused')}catch{/* This document still stops. */}
+  }
   try{isolatedLogout?.()}finally{restart()}
 }
 export async function logout(){
@@ -114,8 +141,13 @@ export async function bootstrap(dispose:()=>void){
       const user=verified.data.user
       if(verified.error||!user||user.id!==data.session.user.id||
         !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(user.id))throw new Error()
+      if(user.is_anonymous)throw new Error()
       const name=user.user_metadata?.full_name
       identity={id:user.id,name:typeof name==='string'&&name.trim()?name.slice(0,80):'Google account'}
+      if(cloudAvailable()){
+        const saved=localStorage.getItem(consentKey())
+        if(saved==='enabled'||saved==='paused')consent=saved
+      }
       if(state?.hasGuestData && code)notice='Your guest wardrobe stays on this device. Sign out to use it. Nothing was uploaded.'
     }
     let expiry:number|undefined
@@ -130,6 +162,7 @@ export async function bootstrap(dispose:()=>void){
       else schedule(session?.expires_at)
     })
     window.addEventListener('storage',e=>{
+      if(cloudAvailable() && (e.key===consentKey()||e.key===null)){restart();return}
       if(e.key!==authKey && e.key!==null)return
       try{
         const id=JSON.parse(localStorage.getItem(authKey)||'null')?.user?.id
