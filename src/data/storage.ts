@@ -1,15 +1,16 @@
-import { scoped } from '../auth/session'
+import { scoped, syncEnabled, sessionSignal } from '../auth/session'
+import { emptyMeta, prefKeys, queue, trackEntry, trackFavorite } from '../sync/queue'
 import { parts, piecesOf, serializeEntry, type Entry, type Favorite } from './history'
 import { demoPieces, type Details, type Garment, type Piece } from './wardrobe'
 
-const version = 2
 const stores = ['garments', 'images', 'favorites', 'journal']
 const imageKeys = ['originalRef', 'processedRef'] as const
 export type Photos = { original: Blob; processed: Blob }
 
 function open() {
   return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(scoped('dwear-wardrobe'), version)
+    const enabled = syncEnabled()
+    const request = indexedDB.open(scoped('dwear-wardrobe'), enabled ? 3 : 2)
     let blocked = false
     request.onupgradeneeded = event => {
       const db = request.result
@@ -22,6 +23,13 @@ function open() {
       if (event.oldVersion < 2) {
         db.createObjectStore('favorites', { keyPath: 'key' })
         db.createObjectStore('journal', { keyPath: 'date' }).createIndex('refs','refs',{multiEntry:true})
+      }
+      if (enabled && event.oldVersion < 3) {
+        const state=db.createObjectStore('sync')
+        db.createObjectStore('outbox',{keyPath:'seq',autoIncrement:true})
+        // Even untracked old preferences must never trigger a silent migration.
+        const legacy=event.oldVersion>0 || prefKeys.some(k=>localStorage.getItem(scoped(k))!==null)
+        state.put({...emptyMeta(),legacy},'state')
       }
     }
     request.onblocked = () => {
@@ -43,7 +51,16 @@ export async function transaction(mode: IDBTransactionMode, run: (items: IDBObje
   const db = await open()
   try {
     await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(stores, mode)
+      const enabled=db.version===3
+      const tx = db.transaction(enabled?[...stores,'sync','outbox']:stores, mode)
+      if(enabled){
+        if(sessionSignal.aborted){tx.abort();reject(new Error('Inactive session'));return}
+        const cancel=()=>{try{tx.abort()}catch{/* already finished */}}
+        sessionSignal.addEventListener('abort',cancel,{once:true})
+        const detach=()=>sessionSignal.removeEventListener('abort',cancel)
+        tx.addEventListener('abort',detach)
+        tx.addEventListener('complete',detach)
+      }
       let failure: unknown
       tx.oncomplete = () => resolve()
       tx.onabort = () => reject(failure ?? tx.error ?? new Error('Storage operation interrupted.'))
@@ -96,13 +113,24 @@ function release(items: IDBObjectStore, images: IDBObjectStore, key: string) {
   const processed = items.index('processedRef').count(key)
   const history = items.transaction.objectStore('journal').index('refs').count(key)
   history.onsuccess = () => {
-    if (!original.result && !processed.result && !history.result) images.delete(key)
+    if (!original.result && !processed.result && !history.result) {
+      // An offline create followed by a delete still needs the original bytes
+      // until all dependent writes (including historical snapshots) commit.
+      if(items.transaction.objectStoreNames.contains('sync')){
+        const read=images.get(key)
+        read.onsuccess=()=>{
+          if(read.result)items.transaction.objectStore('sync').put(read.result,'hold/'+key)
+        }
+      }
+      images.delete(key)
+    }
   }
 }
 
 export async function writeFavorite(row: Favorite, remove: boolean) {
   await transaction('readwrite', items => {
     const store = items.transaction.objectStore('favorites')
+    trackFavorite(items.transaction,row,remove)
     if (remove) store.delete(row.key)
     else store.add(row)
   })
@@ -123,8 +151,13 @@ export async function writeEntry(previous?: Entry, next?: Entry) {
             if (check.result?.updatedAt !== piece.updatedAt) abort('Clothing changed. Refresh and try again.')
           }
         }
-        store.put(serializeEntry(next))
-      } else store.delete(date)
+        const serialized=serializeEntry(next)
+        store.put(serialized)
+        trackEntry(items.transaction,previous,serialized)
+      } else {
+        store.delete(date)
+        trackEntry(items.transaction,previous)
+      }
       for (const ref of previous?.refs ?? []) if (!next?.refs.includes(ref)) release(items,images,ref)
     }
   })
@@ -143,10 +176,12 @@ export async function createPiece(details: Details, photos: Photos): Promise<Pie
   await transaction('readwrite', (items, images) => {
     const unique = new Map([[originalRef, photos.original], [processedRef, photos.processed]])
     for (const [key, blob] of unique) {
+      queue(items.transaction,'images',key,{hash:key})
       const check = images.getKey(key)
       check.onsuccess = () => { if (check.result === undefined) images.add(blob, key) }
     }
     items.add(record)
+    queue(items.transaction,'garments',record.id,record)
   })
   return { ...record, preview: photos.processed }
 }
@@ -160,10 +195,13 @@ export async function mutatePiece(piece: Piece, details?: Details) {
       const current: Garment | undefined = read.result
       if (!current || current.updatedAt !== piece.updatedAt) return abort('This piece changed in another tab. Refresh before editing.')
       if (details) {
-        items.put({ ...current, ...details, updatedAt })
+        const next={ ...current, ...details, updatedAt }
+        items.put(next)
+        queue(items.transaction,'garments',current.id,next)
         return
       }
       items.delete(piece.id)
+      queue(items.transaction,'garments',piece.id,null)
       for (const key of new Set([current.originalRef, current.processedRef])) release(items, images, key)
     }
   })

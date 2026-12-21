@@ -71,7 +71,7 @@ function runCloud(config, storageOnly) {
   })
 }
 
-export async function launch(mode, lines, envFile, request, run, report, storageOnly = false) {
+export async function launch(mode, lines, envFile, request, run, report, storageOnly = false, preview = false) {
   const [host, confirm, key, passwordA, passwordB] = lines
   verifyTarget(host, envFile)
   if (mode === '--check-target' && lines.length === 1) return
@@ -84,13 +84,13 @@ export async function launch(mode, lines, envFile, request, run, report, storage
   }
   const [a, b] = accounts
   requireCheck(a.id !== b.id && a.token !== b.token)
-  report(storageOnly ? 'Verified A/B. Storage only. Data API skipped.' : 'Verified A/B. Full permission tests.')
+  report(preview?'Verified A/B. DWear-Test sync preview.':storageOnly ? 'Verified A/B. Storage only. Data API skipped.' : 'Verified A/B. Full permission tests.')
   await run({
     DWEAR_TEST_URL: host, DWEAR_TEST_CONFIRM: confirm, DWEAR_TEST_PUBLISHABLE_KEY: key,
     DWEAR_TEST_A: a.token, DWEAR_TEST_B: b.token,
     ...(storageOnly ? { DWEAR_STORAGE_ONLY: true } : {})
   }, storageOnly)
-  report(storageOnly ? 'Storage-only tests completed successfully.' : 'Cloud permission tests completed successfully.')
+  report(preview?'Sync preview closed.':storageOnly ? 'Storage-only tests completed successfully.' : 'Cloud permission tests completed successfully.')
 }
 
 if (typeof import.meta.main !== 'boolean') throw new Error('Use Node.js 24.2 or later.')
@@ -108,8 +108,10 @@ if (import.meta.main) {
     const lines = raw.replace(/^\uFEFF/, '').replace(/\r?\n$/, '').split(/\r?\n/)
     const primary = readFileSync(join(root, '.env.local'), 'utf8')
     const storageOnly = process.argv[3] === '--storage-only'
-    requireCheck(process.argv.length === (storageOnly ? 4 : 3))
-    await launch(process.argv[2], lines, primary, fetch, runCloud, console.log, storageOnly)
+    const preview = process.argv[3] === '--sync-preview'
+    requireCheck(process.argv.length === (storageOnly || preview ? 4 : 3))
+    const run=preview ? (await import('./sync-browser.mjs')).syncPreview : runCloud
+    await launch(process.argv[2], lines, primary, fetch, run, console.log, storageOnly, preview)
   } catch {
     console.error('NOT VERIFIED. Check the last stage above. No credentials or server responses shown.')
     process.exitCode = 1

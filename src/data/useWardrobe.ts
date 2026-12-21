@@ -3,6 +3,7 @@ import type { Details, Piece } from './wardrobe'
 import { createPiece, loadLibrary, writeFavorite, writeEntry, mutatePiece, storageMessage, type Photos } from './storage'
 
 import type { Entry, Favorite } from './history'
+import { refresh } from '../sync/queue'
 
 export function useWardrobe() {
   const [favorites,setFavorites] = useState<Favorite[]>([])
@@ -11,6 +12,11 @@ export function useWardrobe() {
   const [attempt, retry] = useState(0)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  useEffect(()=>{
+    const update=()=>retry(n=>n+1)
+    window.addEventListener(refresh,update)
+    return ()=>window.removeEventListener(refresh,update)
+  },[])
   useEffect(() => {
     let active = true
     setLoading(true)

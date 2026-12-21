@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 
-const dir=resolve('../DWear.local/ProjectArchive/DWear/V0.5.0-B.1')
+const dir=resolve('../DWear.local/ProjectArchive/DWear/V0.5.0-B.2')
 const base='http://127.0.0.1:4204/DWear/'
 const results=[]
 const pass=label=>{results.push(label);console.log('PASS',label)}

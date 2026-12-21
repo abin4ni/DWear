@@ -1,6 +1,6 @@
 # DWear · Daily Wear
 
-V0.5.0-B.1（0.5.0-alpha.2）支援選用 Google 登入，並依身分分開儲存資料。延續既有功能，支援持久收藏、穿搭日誌、衣櫥統計與本機備份。可將衣物照片存入瀏覽器，依分類、標籤搜尋，並選擇一般隨機或依天氣搭配。初次開啟顯示 Demo Collection（11 件服裝與 1 雙鞋），可在標題下方切換 My Wardrobe。第一次儲存衣物就會切到自己的衣櫥。兩個來源獨立，記住上次選擇。
+V0.5.0-B.2（0.5.0-alpha.3）支援選用 Google 登入，並依身分分開儲存資料。延續既有功能，支援持久收藏、穿搭日誌、衣櫥統計與本機備份。可將衣物照片存入瀏覽器，依分類、標籤搜尋，並選擇一般隨機或依天氣搭配。初次開啟顯示 Demo Collection（11 件服裝與 1 雙鞋），可在標題下方切換 My Wardrobe。第一次儲存衣物就會切到自己的衣櫥。兩個來源獨立，記住上次選擇。
 
 ## 啟動
 
@@ -12,6 +12,15 @@ npm.cmd run dev
 ```
 
 預設網址為 [Wardrobe](http://127.0.0.1:5173/#/wardrobe)、[Today](http://127.0.0.1:5173/#/today) 和 [Journal](http://127.0.0.1:5173/#/journal)。若預設連接埠已被使用，請依終端機實際列出的 Local 網址開啟。按 Ctrl+C 停止該終端機的開發服務。
+
+## B.2 同步測試
+
+一般開發與正式建置維持 Cloud Sync 關閉。選擇以下獨立入口，請只用人工資料。
+
+- 執行 `npm.cmd run preview:sync`，在 [本機模擬](http://127.0.0.1:4212/DWear/) 的 Menu 查看狀態、上次成功時間及 Sync now。模擬端只存在本機記憶體。
+- 先 build 再執行 `npm.cmd run test:sync`，以 Chrome 模擬多裝置、斷線復原、圖片驗證、衝突及帳號隔離。
+- [DWear-Test 手動驗收](docs/security/SYNC_TEST.md) 使用受限的 PowerShell 測試入口，僅在核對測試主機與明確同意後寫入測試專案。真實 B.2 同步尚待驗收。
+- [同步架構、狀態及上線前條件](docs/CLOUD_SYNC.md) 說明舊帳號資料與還原備份的保護機制。Guest 不會自動移轉。
 
 ## 登入與訪客
 
@@ -69,7 +78,7 @@ npm.cmd run dev
 - 照片在瀏覽器內解碼與處理。工作圖最長邊 1280 px，維持比例，不放大小圖。預覽以 WebP 品質 0.86 編碼，不支援時由瀏覽器回退 PNG。原始檔獨立保留，可能帶有拍攝位置等中繼資料。平色去背的限制見[參考與評估](COMPONENT_REFERENCES.md)。
 - IndexedDB `dwear-wardrobe` schema v2 沿用 v1 的 `garments` 與 `images`，由 `onupgradeneeded` 新增 `favorites` 與 `journal`。圖片用 SHA-256 去重。日誌快照保留當時的衣物欄位、處理圖參照與有效天氣。刪除衣物時檢查原圖、處理圖與日誌 `refs` 索引，最後一個參照消失才移除圖片。若要清除歷史圖片，請同時刪除或修改所有引用該圖片的日誌。多分頁修改衝突請先重新整理。
 - localStorage 保存來源偏好、天氣設定與最近預報，以及每個來源最近一套天氣搭配的條件與衣物 ID。資料跟隨同一個瀏覽器設定檔與 origin（協定、主機、連接埠）。開發、預覽及正式站的衣櫥各自獨立。同一個 GitHub Pages 網域的其他路徑共用 origin，路徑無法提供私密隔離。請使用 HTTPS 或 localhost／127.0.0.1。
-- 沒有同步或雲端備份。請定期匯出並保留相簿原檔。清除網站資料、無痕瀏覽結束或瀏覽器回收空間都可能使衣櫥消失。讀取受阻請允許網站儲存後按 Retry，容量不足請先釋放空間再試。
+- 正式站沒有同步或雲端備份。請定期匯出並保留相簿原檔。清除網站資料、無痕瀏覽結束或瀏覽器回收空間都可能使衣櫥消失。讀取受阻請允許網站儲存後按 Retry，容量不足請先釋放空間再試。
 
 ## 建置與本機驗收
 
@@ -79,7 +88,7 @@ npm.cmd run build
 npm.cmd test
 ```
 
-Build 包含 TypeScript 檢查。測試以 playwright-core 啟動已安裝的 Chrome 和臨時 Vite preview，讀取獨立測試建置。若使用 Edge，可先設定 `$env:BROWSER_CHANNEL = 'msedge'`。測試使用獨立設定檔與公開示範圖，本版驗收資料存放於 `D:\Github\DWear.local\ProjectArchive\DWear\V0.5.0-B.1`，與網站專案平行。自動化測試暫存於該版本的 .work/，交付只選取代表性畫面和核准的測試紀錄。npm test 包含可重複的模擬預報，實際連線另執行 `node tests/live-weather.mjs`，使用固定臺北市座標。手動瀏覽可執行 `npm.cmd run preview`。驗收歸檔方式見 AGENTS.md。
+Build 包含 TypeScript 檢查。測試以 playwright-core 啟動已安裝的 Chrome 和臨時 Vite preview，讀取獨立測試建置。若使用 Edge，可先設定 `$env:BROWSER_CHANNEL = 'msedge'`。測試使用獨立設定檔與公開示範圖，本版驗收資料存放於 `D:\Github\DWear.local\ProjectArchive\DWear\V0.5.0-B.2`，與網站專案平行。自動化測試暫存於該版本的 .work/，交付只選取代表性畫面和核准的測試紀錄。npm test 包含可重複的模擬預報，實際連線另執行 `node tests/live-weather.mjs`，使用固定臺北市座標。手動瀏覽可執行 `npm.cmd run preview`。驗收歸檔方式見 AGENTS.md。
 
 ## GitHub Pages 部署
 

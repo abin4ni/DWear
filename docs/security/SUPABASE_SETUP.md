@@ -1,4 +1,10 @@
-# DWear V0.5.0-B.1 · Supabase 人工審查與測試指南
+# DWear · Supabase 人工審查與測試指南
+
+## B.2 同步驗收
+
+請使用 [DWear-Test 同步指南](SYNC_TEST.md) 的 -SyncPreview。此模式和下方的權限測試彼此獨立，無須重跑 B.1 或執行 SQL。B.2 的本機模擬不代表真實同步通過。正式專案仍未完成 migration 與權限驗收。
+
+## B.1 安全基礎
 
 既有 Google、Redirect URLs、Repository Variables、.env.local 均沿用。**下列操作僅供另行授權的獨立測試專案。不要在正式專案試跑。** B.1 已於 2026-12-21 結案，無須重新執行 migration 或權限測試。
 

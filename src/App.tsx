@@ -1,4 +1,7 @@
-import { scoped, initialNotice } from './auth/session'
+import { scoped, initialNotice, syncEnabled } from './auth/session'
+import { refresh } from './sync/queue'
+import { savePreference } from './sync/db'
+import { preferenceFailed, startSync } from './sync/controller'
 import { Login } from './components/Account'
 import { useEffect, useState } from 'react'
 import { useWeather } from './weather/useWeather'
@@ -31,6 +34,12 @@ export function App() {
   const [page, setPage] = useState(route)
   const [panel, show] = useState<PanelName | 'add' | 'edit' | 'backup' | 'login'>()
   const [source, setSource] = useState(lastSource)
+  useEffect(()=>{
+    const update=()=>setSource(lastSource())
+    window.addEventListener(refresh,update)
+    const stop=startSync()
+    return ()=>{stop?.();window.removeEventListener(refresh,update)}
+  },[])
   const [selection, setSelection] = useState<Selection>({ category: 'All' })
   const weather = useWeather()
   const [wear,setWear] = useState<Entry>()
@@ -70,7 +79,8 @@ export function App() {
     setSource(next)
     setSelection({ category: 'All' })
     styling.reset()
-    try { localStorage.setItem(scoped(preference), next) } catch { /* Browsing still works without preferences. */ }
+    if(syncEnabled())void savePreference(preference,next).catch(preferenceFailed)
+    else try { localStorage.setItem(scoped(preference), next) } catch { /* Browsing still works without preferences. */ }
   }
   function choose(next: Look) {
     styling.recall(next)

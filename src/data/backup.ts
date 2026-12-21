@@ -45,7 +45,7 @@ function isDate(date: string) {
 }
 const validId = (s: unknown) => typeof s==='string' && /^[a-zA-Z0-9_-]{1,128}$/.test(s)
 const text = (v: unknown) => typeof v==='string' && v.length<=512
-function validateGarment(p: Garment, demo: boolean) {
+export function validateGarment(p: Garment, demo: boolean) {
   check(p && validId(p.id) && p.demo === demo && text(p.name) && p.name.trim() && text(p.color) &&
     text(p.subcategory) && text(p.sleeve) && categories.slice(1).includes(p.category) &&
     ['Light','Medium','Heavy'].includes(p.warmth) && ['Available','Laundry'].includes(p.status) &&
@@ -139,7 +139,7 @@ async function readData() {
   })
   return data
 }
-async function verifyImage(key: string, blob: Blob, display: boolean) {
+export async function verifyImage(key: string, blob: Blob, display: boolean) {
   check(await imageId(blob)===key,'An image is damaged. Nothing was replaced.')
   const head = String.fromCharCode(...new Uint8Array(await blob.slice(0,16).arrayBuffer()))
   const heif=head.slice(4,8)==='ftyp' && /^(hei[cxms]|mif1|msf1|hev[cx])$/.test(head.slice(8,12))
@@ -159,10 +159,13 @@ async function verifyImage(key: string, blob: Blob, display: boolean) {
 export async function exportBackup(progress: Progress) {
   progress('Reading wardrobe…')
   const {blobs,...rows}=await readData()
+  // The local sync cache can retain a blob after a remote tombstone.
+  const referenced=new Set([...rows.garments.flatMap(g=>[g.originalRef,g.processedRef]),...rows.journal.flatMap(e=>e.refs)])
+  for(const key of blobs.keys())if(!referenced.has(key))blobs.delete(key)
   const current=new Set(rows.garments.map(p=>p.id))
   const missing=[...new Set(rows.favorites.filter(f=>f.source==='personal').flatMap(f=>Object.values(f.ref)).filter(id=>id && !current.has(id)))]
   const images=[...blobs].map(([key,blob])=>({key,size:blob.size,type:blob.type}))
-  const manifest: Manifest = {format:2,owner:owner(),app:'0.5.0-alpha.2',created:new Date().toISOString(),...rows,missing,images}
+  const manifest: Manifest = {format:2,owner:owner(),app:'0.5.0-alpha.3',created:new Date().toISOString(),...rows,missing,images}
   const index=new Blob([JSON.stringify(manifest)])
   check(index.size<=maxIndex,'Backup index is too large.')
   sizeCheck(headerLength+index.size+images.reduce((sum,i)=>sum+i.size,0))
@@ -208,6 +211,16 @@ export async function restoreBackup(data: Data) {
   let changed=false
   try {
     await transaction('readwrite',(items,images,abort)=>{
+      const tx=items.transaction
+      if(tx.objectStoreNames.contains('sync')){
+        const state=tx.objectStore('sync')
+        const pending=tx.objectStore('outbox').count()
+        const read=state.get('state')
+        read.onsuccess=()=>{
+          if(pending.result || read.result.conflict)return abort('Resolve pending sync changes before restoring.')
+          state.put({...read.result,legacy:true},'state')
+        }
+      }
       for(const name of ['garments','favorites','journal'] as const){
         const store=items.transaction.objectStore(name)
         store.clear()

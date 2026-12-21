@@ -1,5 +1,9 @@
 # DWear 參考素材
 
+## B.2 帳號同步選單
+
+沿用 Account 與 Panel 的現有選單。同步狀態與手動操作的參照為 [狀態說明](docs/CLOUD_SYNC.md)，驗收圖位於本版外部 Screenshots 的 sync-*.png。全部為 Chrome 模擬及人工資料，未引入外部 UI、素材或動畫套件。
+
 ## V0.5.0-B.1 · 2026-12-20
 
 - 不新增 UI。沿用 A 版 Google 登入與 Guest 操作。正式建置以 npm 固定 @supabase/supabase-js 2.120.1，由 Vite 打包並從站內載入。

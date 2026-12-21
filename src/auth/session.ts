@@ -12,6 +12,11 @@ let identity:{id:string;name:string}|undefined
 let notice=''
 let leaving=false
 let unmount=()=>{}
+const lifetime=new AbortController()
+export const sessionSignal=lifetime.signal
+export const syncBuild=import.meta.env.MODE==='sync-test'
+export const syncEnabled=()=>syncBuild && !!identity && !leaving
+let isolatedLogout: (()=>void)|undefined
 export const account=()=>identity
 export const owner=()=>identity?.id??'guest'
 export const scoped=(key:string)=>identity ? key+'.'+identity.id : key
@@ -34,6 +39,7 @@ export async function login(hasGuestData:boolean) {
 }
 function shut(){
   leaving=true
+  lifetime.abort()
   document.getElementById('root')!.style.visibility='hidden'
   unmount()
 }
@@ -42,8 +48,13 @@ function restart(){
   shut()
   location.reload()
 }
+export function expireSyncSession(){
+  if(!syncEnabled())return
+  try{isolatedLogout?.()}finally{restart()}
+}
 export async function logout(){
   shut()
+  isolatedLogout?.()
   try{
     if(auth)await timed(auth.signOut({scope:'local'}),5000)
   }catch{ /* Local cleanup is required even offline. */ }
@@ -58,6 +69,20 @@ export async function logout(){
 // One owner per document. A switch never rebinds an old async task to a new DB.
 export async function bootstrap(dispose:()=>void){
   unmount=dispose
+  if(syncBuild){
+    // The launcher keeps both passwords and bearer tokens out of browser storage.
+    const test=(window as Window & {__dwearTrial?:{owner:string;expires:number;label:string;run:string}}).__dwearTrial
+    if(location.hostname!=='127.0.0.1'||!test||!/^([a-f0-9-]{36})$/.test(test.owner))return
+    const stopKey='dwear.trial.stop.'+test.run
+    if(localStorage.getItem(stopKey)||!(test.expires>Date.now()))return
+    identity={id:test.owner,name:test.label}
+    isolatedLogout=()=>localStorage.setItem(stopKey,'1')
+    window.addEventListener('storage',e=>{if(e.key===stopKey || e.key===null)restart()})
+    window.setTimeout(restart,Math.min(2147483647,test.expires-Date.now()))
+    window.addEventListener('pagehide',()=>lifetime.abort())
+    window.addEventListener('pageshow',e=>{if(e.persisted)restart()})
+    return
+  }
   const query=new URLSearchParams(location.search)
   const hash=new URLSearchParams(location.hash.slice(1))
   const code=query.get('code')

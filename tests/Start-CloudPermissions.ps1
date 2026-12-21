@@ -1,6 +1,6 @@
 # Windows PowerShell 5.1. Run in a new, non-transcribed -NoProfile process.
 [CmdletBinding()]
-param([switch]$StorageOnly)
+param([switch]$StorageOnly, [switch]$SyncPreview)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -12,6 +12,7 @@ function Invoke-DWearLauncher([string]$Mode, [string]$Target, [string]$Confirmat
     $child.StartInfo.FileName = $node
     $child.StartInfo.Arguments = "tests/cloud-launch.mjs $Mode"
     if ($StorageOnly -and $Mode -eq '--run') { $child.StartInfo.Arguments += ' --storage-only' }
+    if ($SyncPreview -and $Mode -eq '--run') { $child.StartInfo.Arguments += ' --sync-preview' }
     $child.StartInfo.WorkingDirectory = $root
     $child.StartInfo.UseShellExecute = $false
     $child.StartInfo.RedirectStandardInput = $true
@@ -47,13 +48,17 @@ $values = @()
 $result = 1
 $step = 'test URL or production exclusion check'
 try {
+    if ($StorageOnly -and $SyncPreview) { throw 'Choose one mode' }
     $target = (Read-Host 'DWear-Test Project URL (https://<project-ref>.supabase.co)').Trim()
     if ($target -cnotmatch '\Ahttps://[a-z0-9]{20}\.supabase\.co/?\z') { throw 'Invalid URL' }
     $target = $target.TrimEnd('/')
     Invoke-DWearLauncher '--check-target' $target
     $hostname = ([Uri]$target).Host
     Write-Host "DWear-Test target: $hostname"
-    if ($StorageOnly) {
+    if ($SyncPreview) {
+        Write-Host 'DWear-Test sync preview: changes WILL upload to this test project. Synthetic data only.'
+        if ((Read-Host 'Type DWear-Test to confirm the isolated project and opt in') -cne 'DWear-Test') {throw 'Cancelled'}
+    } elseif ($StorageOnly) {
         Write-Host 'Storage only: synthetic objects, no Data API or tombstones. Up to 50 MiB of size probes.'
     } else {
         Write-Host 'FULL RUN: synthetic rows and Storage objects. Test tombstones remain.'

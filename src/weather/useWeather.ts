@@ -1,4 +1,7 @@
-import { scoped } from '../auth/session'
+import { scoped, syncEnabled } from '../auth/session'
+import { refresh } from '../sync/queue'
+import { savePreference } from '../sync/db'
+import { preferenceFailed } from '../sync/controller'
 import { useEffect, useState } from 'react'
 import { day, forecast, ttl, validForecast, type Forecast, type Range } from './service'
 
@@ -45,6 +48,11 @@ export function useWeather() {
     }
   }, [])
   useEffect(() => {
+    if(syncEnabled()){
+      const update=()=>apply(load())
+      window.addEventListener(refresh,update)
+      return ()=>window.removeEventListener(refresh,update)
+    }
     try { localStorage.setItem(scoped(key), JSON.stringify(settings)); setUnsaved(false) }
     catch { setUnsaved(true) }
   }, [settings])
@@ -69,6 +77,10 @@ export function useWeather() {
     return () => { clearTimeout(timer); controller.abort() }
   }, [auto, date])
   return { settings, current, range, climate, date, error, unsaved,
-    save: (next: Settings) => { setError(''); tick(Date.now()); apply(next) } }
+    save: (next: Settings) => {
+      setError(''); tick(Date.now()); apply(next)
+      if(syncEnabled())void savePreference(key,JSON.stringify(next)).then(()=>setUnsaved(false))
+        .catch(()=>{setUnsaved(true);preferenceFailed()})
+    } }
 }
 export type Weather = ReturnType<typeof useWeather>

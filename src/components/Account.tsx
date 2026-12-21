@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { account, login, loginHelp, logout, canLogin } from '../auth/session'
+import { useState, useSyncExternalStore } from 'react'
+import { account, login, loginHelp, logout, canLogin, syncEnabled } from '../auth/session'
+import { status, subscribe, syncNow } from '../sync/controller'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
 import panel from './Panel.module.css'
@@ -7,12 +8,20 @@ import css from './Account.module.css'
 
 export function Account({open}:{open:()=>void}) {
   const user=account()
+  const state=useSyncExternalStore(subscribe,status)
   if(!user)return <button className={panel.entry} onClick={open}>Sign in <Icon name="right" size={16}/></button>
   return <>
     <div className={css.account}>
       <span aria-hidden="true">{Array.from(user.name)[0].toUpperCase()}</span>
-      <div>{user.name}<small>Cloud Sync · Not enabled</small></div>
+      <div>{user.name}
+        {syncEnabled()?<small role="status">{state.phase}
+          {state.reason&&<><br/>{state.reason}</>}
+          {state.last&&<><br/>Last synced · {new Date(state.last).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</>}
+        </small>:<small>Cloud Sync · Not enabled</small>}
+      </div>
     </div>
+    {syncEnabled()&&<button className={panel.entry} disabled={state.phase==='Syncing…'||!navigator.onLine}
+      onClick={syncNow}>Sync now <Icon name="right" size={16}/></button>}
     <button className={panel.entry} onClick={()=>void logout()}>Sign out <Icon name="right" size={16}/></button>
   </>
 }
