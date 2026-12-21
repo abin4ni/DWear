@@ -1,0 +1,21 @@
+# DWear 正式同步發布計畫
+
+2026-12-21 · 0.5.0-alpha.4 · 唯讀評估，沒有建立站台、變更網址或啟用正式同步。
+
+## 現況與建議
+
+本機 main 的 .github/workflows/deploy.yml 在 main push 或 workflow_dispatch 使用 Node 24、npm ci、npm run build 及兩個公開 Repository Variables，把 dist 發布到 GitHub Pages。vite.config.ts 正式 base 是 /DWear/，路由用 hash。src/auth/session.ts 有精確可登入網址清單，只有 sync-test 啟用試驗傳輸。這是本機版本庫檢查，未查遠端 Dashboard 或宣稱最新部署已成功。
+
+建議另建 **Cloudflare Pages Free** 的單一 DWear 專案，使用專屬的 https://<project>.pages.dev/。名稱仍需確認，無須購買網域。保留現有 GitHub Repo，僅授權這個 Repo。Pages Git integration 追蹤 main，靜態站可用 _headers。免費方案目前每月 500 次建置，上線前重查限制。前端搬遷不要求升級 Supabase，仍需按實際 Auth、圖片、儲存及流量配額評估。若日後想保留原 GitHub Actions 流程，也可獨立購買網域讓現有 Pages 綁定專用主機，但須另評估 CSP HTTP 標頭與 DNS 維護。
+
+## 分段切換
+
+1. **先用測試站**。新專案設定 Node 24、npm run build、輸出 dist、僅兩個公開變數。先用 DWear-Test 與人工資料，不把測試啟動器、密碼、Session 或私有憑證放上站。新 origin 的建置才改 base 為 /，保留舊站 /DWear/。檢查 Logo、靜態資產、重新整理及 hash 路由。不要發布 sync-test 建置。不要讓預覽分支獲得正式登入權限。
+2. **登入與瀏覽器安全**。新正式網址確定後，需另經批准才更新程式 allowed、Supabase Site URL 與完整 Redirect URLs，保留過渡期舊網址。Google OAuth 的授權重新導向仍按 Supabase 控制台核對 Auth callback，若設定 JavaScript origins 另加確切新來源。限制正式回呼，不使用預覽萬用字元。測 PKCE、取消、重放、重新整理、登出和 A/B 隔離。請勿透過 URL 傳送權杖或複製瀏覽器 Session。
+3. **安全標頭**。靜態 _headers 先採 Content-Security-Policy-Report-Only，依測試結果再強制。從 default-src 'self'、script-src 'self'、object-src 'none'、base-uri 'none'、frame-ancestors 'none' 起步。connect-src 只准本站、確切 Supabase API、api.open-meteo.com 與 geocoding-api.open-meteo.com。圖片限必要本站、blob: 和必要 data:。檢查現有 inline style、字型、預覽、備份及天氣。不要解除 script 限制或記錄 OAuth 查詢字串。另設 Referrer-Policy no-referrer、X-Content-Type-Options nosniff，測試相機與定位權限。維持 HTTPS，未來 Service Worker 限本站範圍，排除 Auth、私有 API、備份和個人照片的通用快取。本版沒有實作 PWA。
+4. **本機資料搬遷**。同一主機的不同路徑共用 origin。新主機不能直接讀取舊站 IndexedDB。先保留舊站和匯出入口，不做強制跳轉。逐裝置、瀏覽器和身分在舊站匯出 .dwear，另存受保護的離線副本。先處理未完成工作與衝突，備份不包含同步佇列或登入狀態。新站已有資料時先備份，勿直接取代。格式 1 只在 Guest 還原，格式 2 須與原 owner 相符。Guest 先以 Guest 還原，再由同一瀏覽器登入並 Review import。帳號資料須登入同一 UUID、核對備份與範圍、在待審查流程確認，逐項核對圖片、衣物、收藏、日誌和偏好。不得自動上傳、跨帳號併入或刪除舊站資料。舊站有多份互異資料時保留各備份，沒有一般合併保證。
+5. **放行及回復**。DWear-Test 已於 2026-12-21 取得 B.3 REAL PASS。Cloud Sync Launch 尚未開始。正式環境須另經授權建立及驗證 B.1、恢復版本與 private bucket，使用受控普通帳號另訂驗收，不能用這支排除正式主機的工具直接測正式站。正式版尚需獨立實作受控的正式傳輸和使用者 opt-in，不能直接翻轉 sync-test。獨立 origin、政策、CSP、OAuth、權限、實機 Safari、備份復原及明確同意全部通過才小量開放。部署後由使用者在網站驗收體驗。失敗時關閉新增同步、保留待送資料與新舊站本機副本，退回可用前端，禁止以舊資料直接覆蓋新站。
+
+## 查核來源
+
+[Git 連接](https://developers.cloudflare.com/pages/configuration/git-integration/) · [標頭](https://developers.cloudflare.com/pages/configuration/headers/) · [方案限制](https://developers.cloudflare.com/pages/platform/limits/) · [Supabase Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls) · [Google OAuth](https://supabase.com/docs/guides/auth/social-login/auth-google) · [同源政策](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Same-origin_policy) · [Service Worker 註冊](https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerContainer/register)。

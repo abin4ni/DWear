@@ -1,8 +1,10 @@
 # DWear · Supabase 人工審查與測試指南
 
-## B.3 恢復草案
+## B.3 同鍵恢復 · DWear-Test 已完成
 
-[版本化恢復](20261221000200_restore.draft.sql) 僅供審閱，不在自動 migration 目錄。未經使用者另行授權，不執行 SQL。詳見 [測試指南](SYNC_TEST.md)。正式專案維持關閉，包含獨立來源、權限與 Safari 的發布條件見 [同步架構](../CLOUD_SYNC.md)。
+2026-12-21 使用者已套用 20261221000300_restore.sql 並取得 B.3 REAL PASS。現有測試專案無需重跑，以下僅供日後建立新隔離測試環境參考。
+
+僅在已驗證 B.1 的 DWear-Test 執行[完整 00300](20261221000300_restore.sql)，不套用 00200 舊草案。執行前核對[審查](RESTORE_REVIEW.md)，再依[一次集中驗收](SYNC_TEST.md)操作。可另外查看[唯讀結構檢查](verify-restore.sql)。正式專案維持關閉，發布條件見[上線計畫](../CLOUD_RELEASE.md)。
 
 ## B.2 同步驗收
 

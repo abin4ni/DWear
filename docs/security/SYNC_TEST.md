@@ -1,21 +1,61 @@
 # DWear-Test 同步驗收
 
-## B.3 · 0.5.0-alpha.4 · 待使用者驗收
+## B.3 集中驗收 · 0.5.0-alpha.4
 
-B.2 的 10/10 僅為前版基準。B.3 已執行 Chrome 本機模擬及 SQL 靜態檢查，尚未跑真實同步或遠端 SQL。詳見 [移轉與衝突](../DATA_MIGRATION.md)。驗收只使用人工圖、Manual 天氣與測試帳號，不匯入私人備份。
+**2026-12-21 已結案。** 使用者在 DWear-Test 套用 20261221000300_restore.sql，修正 Launcher 後執行 -ReleaseB3。以下摘錄來自使用者回報與終端截圖。
 
-### 不使用雲端
+~~~text
+REAL CHECK PASS Headless workflow complete
+Cloud permission tests completed successfully.
+B.3 REAL PASS
+~~~
 
-執行 npm.cmd run preview:sync。先開 [Guest](http://127.0.0.1:4213/DWear/?guest#/wardrobe)，新增公開示範衣物及日誌，再開同一瀏覽器的 [Local mock](http://127.0.0.1:4213/DWear/)。兩者共享本機來源。Menu → Data & Storage → Review import，先取消確認沒有自動匯入，再勾選並匯入。服務關閉會失去模擬端資料。自動測試先 build，再執行 npm.cmd run test:sync 與 npm.cmd run test:management。PowerShell 入口的真實主機不可用模擬網址替代。
+- 本輪通過 B.1 資料庫及 Storage 權限回歸、Guest 移轉同意、重複匯入防護、圖片去重、關聯完整性及暫停恢復。
+- 衝突處置、CAS、衣物與收藏及同日日誌的同鍵恢復、匿名與跨帳號拒絕、過期版本及重放拒絕均通過。
+- 既有 165/165 是本機離線檢查。B.1 的 14/14、B.2 的 10/10 是歷史基準。正式 Supabase 尚未驗收。結案未重跑任何遠端操作。
 
-### DWear-Test 人工驗收
+### 留存操作流程 · 已驗收的專案無須再執行
 
-1. 使用下方 B.2 的 -SyncPreview 指令核對專案、登入普通測試 A/B。只操作該工具開出的三個視窗。所有確認的同步都會實際寫入 DWear-Test。臨時視窗不保證關閉後保留本機資料，先做完觀察再關閉。
-2. 在 A1 同一視窗切至 http://127.0.0.1:4212/DWear/?guest#/wardrobe ，建立測試資料，再回到 http://127.0.0.1:4212/DWear/ 。檢查 A2 與 B 均看不到尚未匯入的 Guest。檢查預覽數量與帳號，取消一次。再匯入、暫停、重新整理並恢復。確認 A2 收到關聯，B 仍無法存取，Guest 來源仍在。以相同資料再預覽不應重複建立。模擬失敗與完整關閉重開使用本機自動測試，勿刻意破壞遠端服務。
-3. 同鍵分別在 A1、A2 編輯，不先刷新 A2。進入 Resolve conflicts，比對兩方並 Decide later。刷新應保留。A1 再改後 A2 確認應重新比較。分次驗證 Keep local、Keep cloud 和僅衣物可用的 Keep both。偏好與同日紀錄不可複製為第二鍵。
-4. 先在本機模擬檢查備份所有權、移轉前回復檔與還原保護。真實短效測試視窗禁用下載，勿使用個人備份。若要測試舊衣櫥，僅使用本次測試帳號人工建立的資料。
-5. **未審核草案前請在此停止真實測試。** 現有 B.1 不支援墓碑恢復。若之後獲得明確授權並由使用者另行套用測試環境草案，確認三表只有新增 restore_version 欄位權限，RLS 和 Bucket 不變。先跑原 B.1 隔離驗證，再以普通 A 建立人工衣物、收藏及日誌，逐一刪除。A2 舊修改不能直接寫入。A1 重新收藏或重記當日，對比後選 Restore deleted record，檢查同一鍵版本加一、墓碑清除、A2 取得新版本。
-6. 以普通帳號和匿名請求驗證缺少恢復欄位、錯誤版本、重放、同時刪除、非墓碑更新、B 操作 A 的鍵、跨帳號外鍵、圖片或偏好恢復均不能修改目標。以 A 讀回檢查版本與內容未變，不能只看 HTTP 狀態。只有明確同版本請求成功。不要保存憑證、完整回應或真實識別資料。
+1. 在 Dashboard 確認專案名稱是 **DWear-Test**，網址與正式專案不同。已通過 B.1 的專案只需在 SQL Editor 執行一次[完整 00300](20261221000300_restore.sql)，整份一起執行。確認最後顯示 `B.3 restore 20261221000300 applied`。跳過 00200 舊草案。如果已執行舊草案或遇到錯誤，請停止，不刪欄位、不手動改版號。可用[唯讀檢查](verify-restore.sql)診斷，詳見[審查報告](RESTORE_REVIEW.md)。
+2. 在未開啟轉錄或錄影的 Windows PowerShell 執行下列一行。使用現有 Node 24.2+、npm、已安裝的專案依賴及 Google Chrome。無須啟動網站或操作 Chrome。
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\Github\DWear\tests\Start-CloudPermissions.ps1" -ReleaseB3
+```
+
+3. 輸入測試 Project URL，對照 Dashboard，重打純主機名稱確認寫入，再依序輸入測試 Publishable Key、A 與 B 的密碼，三者均遮罩。最後只需回傳 **B.3 REAL PASS** 或 **B.3 REAL FAIL / NOT VERIFIED**。失敗時可附最後一行 REAL CHECK 項目名稱。不要傳終端截圖、專案識別、網址、完整錯誤回應或憑證。
+
+### 啟動工具修正 · 0.5.0-alpha.4
+
+首次在 Verified A/B 後因循環匯入發生 unsettled top-level await，尚未進入 REAL CHECK。將 verifyTarget 抽至 cloud-safety.mjs 後，使用者重跑啟動器已通過，未重複套用 SQL。
+
+共用主機驗證已移至 cloud-safety.mjs。ReleaseB3 登入後會印出載入階段，接著是 REAL CHECK。模組載入上限 45 秒，PowerShell 主機檢查上限 30 秒，測試子程序上限 20 分鐘，手動輸入時間不計。逾時會停止，不自動重試。失敗只需回報最後安全階段和退出碼。
+
+離線回歸另執行下列兩項。第一項在記憶體中的啟動器副本注入 Node 測試預載，模擬 Read-Host、Auth、資料及儲存 API 與 B.1 npm 子程序。實際使用 Windows PowerShell、stdin、Node CLI、releaseB3 和無頭 Chrome。檢查模擬 503 回傳 1、成功回傳 0，並確認進入 REAL CHECK。第二項檢查反向依賴及逾時。兩者都不代表真實 Supabase 結果。
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/check-launcher-path.ps1
+node tests/check-launch-deadline.mjs
+```
+
+### 執行範圍
+
+- 確認主機不同於 .env.local，驗證兩個固定測試信箱、不同 UUID、一般角色及有效期限。只靠網址無法替你驗證 Dashboard 專案名稱，因此仍須比對主機。只有 Node 處理短效登入資料，憑證不傳入 Chrome、參數或輸出檔。此模式不載入正式網站憑證。
+- 檢查五表 Data API 能否讀取必要欄位。接著執行既有完整 B.1 權限與 Storage 測試，包含約 50 MiB 超限探測。測試影像、合成紀錄及墓碑會留在 DWear-Test，重跑會增加資料。若剛執行完 SQL 後停在 schema cache，先確認唯讀結果再等待快取更新，無須重跑 SQL。
+- 使用記憶體建置、無頭 Chrome、獨立 A1、A2 和 B 環境。瀏覽器只操作本次產生的資料鍵及三個合成圖檔。B.3 的資料清單限於本次測試，排除其他批次與共用偏好鍵。只有本次成功新增的列可以由瀏覽器更新。測試不會掃描個人瀏覽器。
+- 透過實際介面取消預覽、確認、暫停、重新載入、繼續與 Decide later。使用應用程式資料與決策函式建立人工資料、執行 Keep local、Keep cloud、Keep both、明確恢復與第二次變更攔截，核對雙端圖片及關聯。離線狀態由測試控制。測試不代表逐一按過所有介面按鈕。
+- 衣物、重新收藏、重建同日日誌均使用同鍵。普通 A 讀回每次拒絕後的完整列。B 和無使用者登入的匿名要求不得修改 A。圖片與偏好不得恢復。錯誤分類與限制見審查報告。
+- 真實 Google OAuth 互動、Safari 實機、部署後的版面與使用感受仍需人工驗收。這支命令不會開啟正式同步，也不代表正式 RLS 已通過。
+
+### 維護者離線重跑
+
+在專案根目錄執行。以下三項不連 Supabase。原有測試照常保留。
+
+```powershell
+node tests/check-restore.mjs
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/check-release-launch.ps1
+node tests/release-b3.mjs --offline
+```
 
 ## B.2 · 歷史驗收基準
 

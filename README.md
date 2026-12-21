@@ -13,9 +13,11 @@ npm.cmd run dev
 
 預設網址為 [Wardrobe](http://127.0.0.1:5173/#/wardrobe)、[Today](http://127.0.0.1:5173/#/today) 和 [Journal](http://127.0.0.1:5173/#/journal)。若預設連接埠已被使用，請依終端機實際列出的 Local 網址開啟。按 Ctrl+C 停止該終端機的開發服務。
 
-## B.3 資料管理
+## B.3 資料管理 · 2026-12-21 已結案
 
-Menu → Data & Storage 可查看帳號、去重圖片容量、待送與衝突數量。登入後使用 Review import 核對 Guest 來源與目的地。一般網站只做本機匯入。原 Data & Backup 入口保留。正式同步關閉，恢復 SQL 仍是草案。
+0.5.0-alpha.4 本機檢查 165/165。使用者在 DWear-Test 套用 20261221000300_restore.sql 後，集中驗收得到 **B.3 REAL PASS**。正式 Supabase 尚未完成權限驗收，正式網站的雲端同步保持關閉。
+
+Menu → Data & Storage 可查看帳號、去重圖片容量、待送與衝突數量。登入後使用 Review import 核對 Guest 來源與目的地。一般網站只做本機匯入。原 Data & Backup 入口保留。正式同步關閉。[DWear-Test 集中驗收](docs/security/SYNC_TEST.md) 已完成，無需重跑。另見 [SQL 審查](docs/security/RESTORE_REVIEW.md) 及 [獨立來源發布計畫](docs/CLOUD_RELEASE.md)。
 
 - [移轉、復原點與衝突](docs/DATA_MIGRATION.md)
 - [本機與 DWear-Test 操作](docs/security/SYNC_TEST.md)

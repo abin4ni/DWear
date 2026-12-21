@@ -30,9 +30,13 @@
 
 完成隔離環境的本機優先同步、待送佇列、私有圖片、版本與衝突保存、離線重試及同步狀態。本機模擬已通過。使用者已完成 [DWear-Test 真實同步手動驗收](docs/security/SYNC_TEST.md) 10/10。正式同步維持關閉，見 [發布條件](docs/CLOUD_SYNC.md)。
 
-## V0.5.0-B.3 · 0.5.0-alpha.4 · 待使用者驗收
+## V0.5.0-B.3 · 0.5.0-alpha.4 · 2026-12-21 已結案
 
-本機完成帳號資料管理、移轉審查與衝突介面。墓碑恢復需先審核 SQL 草案，再由使用者決定是否在 DWear-Test 驗證。正式環境發布條件仍未完成。
+本機 165/165。DWear-Test 完成 00300 與[集中驗收](docs/security/SYNC_TEST.md)，移轉、衝突及同鍵恢復通過。正式雲端同步維持關閉。
+
+## Cloud Sync Launch · 規劃中，尚未開始
+
+優先採用 Cloudflare Pages Free 建立獨立 Origin，保留 GitHub Repository。正式資料庫、私有儲存、權限驗收、CSP、OAuth、舊站資料移轉與明確同意、實機 Safari 仍須逐項確認。詳見[發布計畫](docs/CLOUD_RELEASE.md)。
 
 ## 後續再評估
 

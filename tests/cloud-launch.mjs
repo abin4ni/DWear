@@ -2,23 +2,12 @@
 import { spawn } from 'node:child_process'
 import { accessSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { parseEnv } from 'node:util'
+import { requireCheck, uuid, verifyTarget } from './cloud-safety.mjs'
+export { verifyTarget } from './cloud-safety.mjs'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const origin = /^https:\/\/[a-z0-9]{20}\.supabase\.co$/
-const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
 const emails = ['dwear-test-a@example.com', 'dwear-test-b@example.com']
-function requireCheck(ok) {
-  if (!ok) throw new Error('Not verified')
-}
-
-export function verifyTarget(target, envFile) {
-  requireCheck(envFile.match(/^\s*(?:export\s+)?VITE_SUPABASE_URL\s*=/gm)?.length === 1)
-  const primary = parseEnv(envFile).VITE_SUPABASE_URL?.replace(/\/$/, '')
-  requireCheck(origin.test(primary) && origin.test(target))
-  requireCheck(new URL(target).hostname !== new URL(primary).hostname)
-}
 
 async function login(request, host, key, email, password) {
   const headers = { apikey: key, 'Content-Type': 'application/json' }
@@ -71,6 +60,18 @@ function runCloud(config, storageOnly) {
   })
 }
 
+export async function withDeadline(task, ms, stage) {
+  let timer
+  try {
+    return await Promise.race([task, new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        console.error('NOT VERIFIED: timeout during ' + stage)
+        reject(new Error('Timed out'))
+      }, ms)
+    })])
+  } finally { clearTimeout(timer) }
+}
+
 export async function launch(mode, lines, envFile, request, run, report, storageOnly = false, preview = false) {
   const [host, confirm, key, passwordA, passwordB] = lines
   verifyTarget(host, envFile)
@@ -109,8 +110,13 @@ if (import.meta.main) {
     const primary = readFileSync(join(root, '.env.local'), 'utf8')
     const storageOnly = process.argv[3] === '--storage-only'
     const preview = process.argv[3] === '--sync-preview'
-    requireCheck(process.argv.length === (storageOnly || preview ? 4 : 3))
-    const run=preview ? (await import('./sync-browser.mjs')).syncPreview : runCloud
+    const release = process.argv[3] === '--release-b3'
+    requireCheck(process.argv.length === (storageOnly || preview || release ? 4 : 3))
+    const run=release ? async config => {
+      console.log('B.3 launcher: loading browser checks')
+      const { releaseB3 } = await withDeadline(import('./release-b3.mjs'), 45000, 'module loading')
+      await releaseB3(config, () => runCloud(config, false))
+    } : preview ? (await import('./sync-browser.mjs')).syncPreview : runCloud
     await launch(process.argv[2], lines, primary, fetch, run, console.log, storageOnly, preview)
   } catch {
     console.error('NOT VERIFIED. Check the last stage above. No credentials or server responses shown.')
