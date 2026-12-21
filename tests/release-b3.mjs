@@ -55,7 +55,7 @@ async function seed(page){
   },date)
 }
 
-async function exercise(config,runFoundation){
+async function exercise(config,runFoundation,readiness=false){
   const cloud=config?null:mockCloud()
   const mark=label=>console.log(config?'REAL CHECK':'OFFLINE MOCK',label)
   const pass=label=>mark('PASS '+label)
@@ -74,7 +74,7 @@ async function exercise(config,runFoundation){
   const created=new Set(),uploads=new Set(),restores=new Map()
   let armed=false,copy=false,violations=0,runtime=0,writes=0
   try{
-    if(config){
+    if(config&&!readiness){
       await probes.preflight()
       mark('B.1 ordinary accounts, tables, tombstones and private Storage')
       await runFoundation()
@@ -216,6 +216,77 @@ async function exercise(config,runFoundation){
       const {resolution,owner,snapshot}=window.probe
       await resolution.resolveConflict((await snapshot(owner())).state.conflict,choice)
     },choice)
+    if(readiness){
+      // Metadata editor has no replacement control. Exercise a changed image
+      // reference through the same transaction and outbox with seeded bytes.
+      const hash=await b.evaluate(async id=>{
+        const {library,queue}=window.probe
+        const {originalRef}= (await library.loadLibrary()).items.find(i=>i.id===id)
+        await library.transaction('readwrite',store=>{
+          const read=store.get(id)
+          read.onsuccess=()=>{
+            const updated={...read.result,processedRef:originalRef,updatedAt:read.result.updatedAt+1}
+            store.put(updated)
+            queue(store.transaction,'garments',id,updated)
+          }
+        })
+        return originalRef
+      },key)
+      await wait(b);await sync(a)
+      assert.equal(await a.evaluate(async id=>{
+        const {library}=window.probe
+        const {items,journal}=await library.loadLibrary()
+        const top=items.find(i=>i.id===id)
+        if(top.processedRef===journal[0].outfit.top.processedRef)throw Error('Snapshot changed')
+        return library.imageId(top.preview)
+      },key),hash)
+      pass('Updated photo hash received, original Journal preview retained')
+      await change(b,key,'C3 shirt')
+      await wait(b);await sync(a)
+      assert.ok((await rows(a)).items.includes('C3 shirt'))
+      const usage=p=>p.evaluate(async()=>{
+        const {library,history}=window.probe
+        const data=await library.loadLibrary()
+        return history.insights(data.items,data.journal).usage
+      })
+      assert.equal(await usage(a),100)
+      await a.evaluate(async()=>{
+        const {library,history}=window.probe
+        const {items,journal}=await library.loadLibrary()
+        const get=category=>items.find(i=>i.category===category)
+        await library.writeEntry(journal[0],history.snapshot(journal[0].date,{top:get('Tops'),bottom:get('Bottoms')},null,journal[0]))
+      })
+      await wait(a);await sync(b)
+      assert.equal(await b.evaluate(async()=>(await window.probe.library.loadLibrary()).journal[0].outfit.top.name),'C3 shirt')
+      pass('Reverse edit, Journal snapshot update and Insights 100%')
+      await network(b,false)
+      await b.evaluate(async()=>{
+        const {library}=window.probe
+        const {favorites,journal}=await library.loadLibrary()
+        await library.writeFavorite(favorites[0],true)
+        await library.writeEntry(journal[0])
+      })
+      assert.equal(await usage(b),0)
+      assert.equal(await usage(a),100)
+      await network(b,true);await wait(b);await sync(a)
+      assert.equal(await usage(a),0)
+      assert.equal((await rows(a)).stars,0)
+      const before=writes
+      await a.reload();await wait(a);await sync(a);await sync(b)
+      assert.equal(writes,before)
+      pass('Offline Favorite and Journal removal, recalculation and idempotent reload')
+      await conflict('Stale edit',undefined)
+      assert.ok((await info(a)).state.conflict.remote.deleted_at)
+      await choose(a,'cloud');await wait(a);await sync(b)
+      for(const p of [a,b]){
+        assert.deepEqual((await rows(p)).items,['Jeans'])
+        assert.equal((await overview(p)).pending,0)
+      }
+      assert.equal(runtime+violations,0)
+      if(cloud)assert.deepEqual(cloud.faults,[])
+      pass('Tombstone blocks stale edit, explicit cloud choice, both queues empty')
+      return
+    }
     mark('Defer and detect a concurrent revision')
     await conflict('Local cotton','Cloud linen')
     await show(a);await click(a,'Resolve conflicts')
@@ -303,8 +374,14 @@ export async function releaseB3(config,runFoundation){
   assert.equal(config.DWEAR_TEST_CONFIRM,new URL(config.DWEAR_TEST_URL).hostname)
   await exercise(config,runFoundation)
 }
+export async function readinessC3(config){
+  verifyTarget(config.DWEAR_TEST_URL,readFileSync(new URL('../.env.local',import.meta.url),'utf8'))
+  assert.equal(config.DWEAR_TEST_CONFIRM,new URL(config.DWEAR_TEST_URL).hostname)
+  await exercise(config,null,true)
+}
 if(import.meta.main){
-  assert.deepEqual(process.argv.slice(2),['--offline'])
-  await exercise(null)
+  const readiness=process.argv[2]==='--offline-c3'
+  assert.deepEqual(process.argv.slice(2),[readiness?'--offline-c3':'--offline'])
+  await exercise(null,null,readiness)
   console.log('OFFLINE ONLY. No real SQL, Auth, Storage or RLS result.')
 }

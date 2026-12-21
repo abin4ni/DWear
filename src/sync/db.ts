@@ -1,4 +1,4 @@
-import { sessionSignal, owner, scoped, syncEnabled } from '../auth/session'
+import { sessionSignal, owner, scoped, queueEnabled } from '../auth/session'
 import { transaction } from '../data/storage'
 import { prefKeys, queue, refresh, type Job, type Meta } from './queue'
 
@@ -56,13 +56,13 @@ export async function cached(id:string,key:string){
 }
 
 export async function savePreference(key:string,value:string){
-  if(!syncEnabled())return
+  if(!queueEnabled())return
   await openState(owner(),'readwrite',(state,tx)=>{
     if(state.prefs[key]===value)return
     state.prefs[key]=value
     queue(tx,'preferences',key,{value})
   })
-  if(syncEnabled())localStorage.setItem(scoped(key),value)
+  if(queueEnabled())localStorage.setItem(scoped(key),value)
 }
 export function mirror(prefs:Record<string,string>,update:boolean){
   for(const [key,value] of Object.entries(prefs)){

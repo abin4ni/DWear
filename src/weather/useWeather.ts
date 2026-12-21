@@ -1,4 +1,4 @@
-import { cloudAvailable, scoped, syncEnabled } from '../auth/session'
+import { cloudAvailable, scoped, queueEnabled } from '../auth/session'
 import { refresh } from '../sync/queue'
 import { savePreference } from '../sync/db'
 import { preferenceFailed } from '../sync/controller'
@@ -48,7 +48,7 @@ export function useWeather() {
     }
   }, [])
   useEffect(() => {
-    if(syncEnabled()){
+    if(queueEnabled()){
       const update=()=>apply(load())
       window.addEventListener(refresh,update)
       return ()=>window.removeEventListener(refresh,update)
@@ -85,7 +85,7 @@ export function useWeather() {
   return { settings, current, range, climate, date, error, unsaved,
     save: (next: Settings) => {
       setError(''); tick(Date.now()); apply(next)
-      if(syncEnabled())void savePreference(key,JSON.stringify(next)).then(()=>setUnsaved(false))
+      if(queueEnabled())void savePreference(key,JSON.stringify(next)).then(()=>setUnsaved(false))
         .catch(()=>{setUnsaved(true);preferenceFailed()})
     } }
 }

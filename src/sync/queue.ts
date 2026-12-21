@@ -1,4 +1,4 @@
-import { owner, sessionSignal, syncEnabled } from '../auth/session'
+import { owner, sessionSignal, syncEnabled, queueEnabled } from '../auth/session'
 import type { Entry, Favorite } from '../data/history'
 import type { Garment } from '../data/wardrobe'
 
@@ -27,8 +27,8 @@ export function assertActive(id:string){
 // Add to the same IDB transaction as the edit. The FIFO never rewrites an
 // earlier job, even when a new edit arrives while its predecessor is in flight.
 export function queue(tx:IDBTransaction,table:Table,local:string,value:Value|null, key=local){
-  if(!syncEnabled()||!tx.objectStoreNames.contains('outbox'))return
-  assertActive(owner())
+  if(!queueEnabled()||!tx.objectStoreNames.contains('outbox'))return
+  if(sessionSignal.aborted)throw new Error('Inactive session')
   const job:Job={table,key,local,value,op:crypto.randomUUID()}
   tx.objectStore('outbox').add(job)
   tx.addEventListener('complete',notify)

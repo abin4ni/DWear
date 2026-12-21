@@ -5,7 +5,7 @@ import { resolve, dirname } from 'node:path'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
-const out=resolve('../DWear.local/ProjectArchive/DWear/V0.5.0-C.1/.work/journal')
+const out=resolve('../DWear.local/ProjectArchive/DWear/V0.5.0-C.3/.work/journal')
 await mkdir(out,{recursive:true})
 const profile=await mkdtemp(resolve(out,'test-profile-'))
 const server=await preview({mode:'guest-test',appType:'mpa',preview:{host:'127.0.0.1',port:4194}})

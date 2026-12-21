@@ -6,7 +6,7 @@ import { mkdir, mkdtemp, readFile, readdir } from 'node:fs/promises'
 import { assets, base, install, bridge } from './sync-browser.mjs'
 import { mockCloud } from './sync-mock.mjs'
 
-const dir=resolve('../DWear.local/ProjectArchive/DWear/V0.5.0-alpha.5')
+const dir=resolve('../DWear.local/ProjectArchive/DWear/V0.5.0-C.3')
 await mkdir(dir+'/.work',{recursive:true})
 await mkdir(dir+'/Screenshots',{recursive:true})
 const profile=await mkdtemp(dir+'/.work/mock-')

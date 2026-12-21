@@ -1,5 +1,5 @@
 # Offline parent captures all child output. Never print even synthetic login data.
-param([ValidateSet('parent','success','fail')][string]$Scenario='parent')
+param([ValidateSet('parent','success','fail','readiness')][string]$Scenario='parent')
 $ErrorActionPreference='Stop'
 if ($Scenario -eq 'parent') {
     foreach ($case in 'fail','success') {
@@ -29,6 +29,7 @@ function Read-Host([string]$Prompt,[switch]$AsSecureString) {
     if ($script:count -eq 1) { return 'https://zzzzzzzzzzzzzzzzzzzz.supabase.co' }
     if ($script:count -eq 2) { return 'zzzzzzzzzzzzzzzzzzzz.supabase.co' }
     if (!$AsSecureString) { throw 'Mask required' }
+    if ($Prompt -like '* email') { return ConvertTo-SecureString ([guid]::NewGuid().ToString()+'@example.com') -AsPlainText -Force }
     $prefix=if ($script:count -eq 3) { 'sb_publishable_' } else { 'mock-' }
     return ConvertTo-SecureString ($prefix+[guid]::NewGuid().ToString()) -AsPlainText -Force
 }
@@ -38,5 +39,9 @@ $source=$source.Replace('Split-Path -Parent $PSScriptRoot','Split-Path -Parent $
 $script:fixtureDir=$PSScriptRoot
 $source=$source.Replace('"tests/cloud-launch.mjs $Mode"','"--import=./tests/launcher-fixture.mjs tests/cloud-launch.mjs $Mode"')
 if (!$source.Contains('--import=./tests/launcher-fixture.mjs') -or $source.Contains('"tests/cloud-launch.mjs $Mode"')) { throw 'Missing preload' }
-& ([scriptblock]::Create($source)) -ReleaseB3
+if ($Scenario -eq 'readiness') {
+    # Do not label an offline fixture as real acceptance.
+    $source=$source.Replace('C.3 REAL','OFFLINE C.3 MOCK')
+    & ([scriptblock]::Create($source)) -ReadinessC3
+} else { & ([scriptblock]::Create($source)) -ReleaseB3 }
 exit $LASTEXITCODE

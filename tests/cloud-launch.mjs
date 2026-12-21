@@ -7,7 +7,6 @@ export { verifyTarget } from './cloud-safety.mjs'
 import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const emails = ['dwear-test-a@example.com', 'dwear-test-b@example.com']
 
 async function login(request, host, key, email, password) {
   const headers = { apikey: key, 'Content-Type': 'application/json' }
@@ -72,12 +71,14 @@ export async function withDeadline(task, ms, stage) {
   } finally { clearTimeout(timer) }
 }
 
-export async function launch(mode, lines, envFile, request, run, report, storageOnly = false, preview = false) {
-  const [host, confirm, key, passwordA, passwordB] = lines
+export async function launch(mode, lines, envFile, request, run, report, storageOnly = false, preview = false, readiness = false) {
+  const [host, confirm, key, emailA, passwordA, emailB, passwordB] = lines
+  const emails = [emailA, emailB]
   verifyTarget(host, envFile)
   if (mode === '--check-target' && lines.length === 1) return
-  requireCheck(mode === '--run' && lines.length === 5 && confirm === new URL(host).hostname)
+  requireCheck(mode === '--run' && lines.length === 7 && confirm === new URL(host).hostname)
   requireCheck(/^sb_publishable_[\w-]+$/.test(key) && passwordA && passwordB)
+  requireCheck(emailA !== emailB && emails.every(email=>/^[a-z0-9._+-]+@example\.com$/.test(email)))
   const accounts = []
   for (const [index, password] of [passwordA, passwordB].entries()) {
     report('Checking ordinary account ' + (index ? 'B' : 'A'))
@@ -85,13 +86,13 @@ export async function launch(mode, lines, envFile, request, run, report, storage
   }
   const [a, b] = accounts
   requireCheck(a.id !== b.id && a.token !== b.token)
-  report(preview?'Verified A/B. DWear-Test sync preview.':storageOnly ? 'Verified A/B. Storage only. Data API skipped.' : 'Verified A/B. Full permission tests.')
+  report(readiness?'Verified A/B. C.3 scoped exercise.':preview?'Verified A/B. DWear-Test sync preview.':storageOnly ? 'Verified A/B. Storage only. Data API skipped.' : 'Verified A/B. Full permission tests.')
   await run({
     DWEAR_TEST_URL: host, DWEAR_TEST_CONFIRM: confirm, DWEAR_TEST_PUBLISHABLE_KEY: key,
     DWEAR_TEST_A: a.token, DWEAR_TEST_B: b.token,
     ...(storageOnly ? { DWEAR_STORAGE_ONLY: true } : {})
   }, storageOnly)
-  report(preview?'Sync preview closed.':storageOnly ? 'Storage-only tests completed successfully.' : 'Cloud permission tests completed successfully.')
+  report(readiness?'C.3 checks completed.':preview?'Sync preview closed.':storageOnly ? 'Storage-only tests completed successfully.' : 'Cloud permission tests completed successfully.')
 }
 
 if (typeof import.meta.main !== 'boolean') throw new Error('Use Node.js 24.2 or later.')
@@ -110,14 +111,18 @@ if (import.meta.main) {
     const primary = readFileSync(join(root, '.env.local'), 'utf8')
     const storageOnly = process.argv[3] === '--storage-only'
     const preview = process.argv[3] === '--sync-preview'
+    const readiness = process.argv[3] === '--readiness-c3'
     const release = process.argv[3] === '--release-b3'
-    requireCheck(process.argv.length === (storageOnly || preview || release ? 4 : 3))
-    const run=release ? async config => {
+    requireCheck(process.argv.length === (storageOnly || preview || release || readiness ? 4 : 3))
+    const run=readiness ? async config => {
+      const { readinessC3 } = await withDeadline(import('./release-b3.mjs'),45000,'module loading')
+      await readinessC3(config)
+    } : release ? async config => {
       console.log('B.3 launcher: loading browser checks')
       const { releaseB3 } = await withDeadline(import('./release-b3.mjs'), 45000, 'module loading')
       await releaseB3(config, () => runCloud(config, false))
     } : preview ? (await import('./sync-browser.mjs')).syncPreview : runCloud
-    await launch(process.argv[2], lines, primary, fetch, run, console.log, storageOnly, preview)
+    await launch(process.argv[2], lines, primary, fetch, run, console.log, storageOnly, preview, readiness)
   } catch {
     console.error('NOT VERIFIED. Check the last stage above. No credentials or server responses shown.')
     process.exitCode = 1

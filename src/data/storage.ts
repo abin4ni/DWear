@@ -1,4 +1,4 @@
-import { account, scoped, syncEnabled, sessionSignal } from '../auth/session'
+import { account, scoped, queueEnabled, syncEnabled, sessionSignal } from '../auth/session'
 import { emptyMeta, prefKeys, queue, trackEntry, trackFavorite } from '../sync/queue'
 import { parts, piecesOf, serializeEntry, type Entry, type Favorite } from './history'
 import { demoPieces, type Details, type Garment, type Piece } from './wardrobe'
@@ -117,7 +117,7 @@ function release(items: IDBObjectStore, images: IDBObjectStore, key: string) {
     if (!original.result && !processed.result && !history.result) {
       // An offline create followed by a delete still needs the original bytes
       // until all dependent writes (including historical snapshots) commit.
-      if(syncEnabled()&&items.transaction.objectStoreNames.contains('sync')){
+      if(queueEnabled()&&items.transaction.objectStoreNames.contains('sync')){
         const read=images.get(key)
         read.onsuccess=()=>{
           if(read.result)items.transaction.objectStore('sync').put(read.result,'hold/'+key)

@@ -19,10 +19,13 @@ export const syncBuild=import.meta.env.MODE==='sync-test'
 const consentKey=()=>scoped('dwear.cloud.v1')
 type Consent='enabled'|'paused'
 let consent:Consent|undefined
-export const cloudAvailable=()=>import.meta.env.DWEAR_CLOUD_SYNC && !!identity && !leaving &&
+const primarySite=()=>!!identity && !leaving &&
   base==='https://dwear.pages.dev/' && location.pathname==='/' && !window.frameElement && window.top===window.self
+export const cloudAvailable=()=>import.meta.env.DWEAR_CLOUD_SYNC && primarySite()
 export const syncEnabled=()=>(syncBuild || import.meta.env.DWEAR_CLOUD_SYNC) && !!identity && !leaving && (syncBuild || (cloudAvailable() && !!consent))
-export const paused=()=>cloudAvailable() && consent==='paused'
+export const paused=()=>primarySite() && consent==='paused'
+// A rollback keeps local edits in the same FIFO, without enabling transport.
+export const queueEnabled=()=>syncEnabled() || paused()
 export function setCloudConsent(next:Consent){
   if(!cloudAvailable() || (next==='paused'&&!consent))throw Error('Sign in again.')
   if(next==='enabled' && (!navigator.locks || typeof BroadcastChannel==='undefined'))throw Error('Sync is unavailable in this browser.')
@@ -144,9 +147,12 @@ export async function bootstrap(dispose:()=>void){
       if(user.is_anonymous)throw new Error()
       const name=user.user_metadata?.full_name
       identity={id:user.id,name:typeof name==='string'&&name.trim()?name.slice(0,80):'Google account'}
-      if(cloudAvailable()){
+      if(primarySite()){
         const saved=localStorage.getItem(consentKey())
-        if(saved==='enabled'||saved==='paused')consent=saved
+        if(saved==='enabled'||saved==='paused'){
+          consent=cloudAvailable()?saved:'paused'
+          if(saved!==consent)localStorage.setItem(consentKey(),consent)
+        }
       }
       if(state?.hasGuestData && code)notice='Your guest wardrobe stays on this device. Sign out to use it. Nothing was uploaded.'
     }
@@ -162,7 +168,7 @@ export async function bootstrap(dispose:()=>void){
       else schedule(session?.expires_at)
     })
     window.addEventListener('storage',e=>{
-      if(cloudAvailable() && (e.key===consentKey()||e.key===null)){restart();return}
+      if(primarySite() && (e.key===consentKey()||e.key===null)){restart();return}
       if(e.key!==authKey && e.key!==null)return
       try{
         const id=JSON.parse(localStorage.getItem(authKey)||'null')?.user?.id

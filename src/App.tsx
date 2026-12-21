@@ -1,4 +1,4 @@
-import { scoped, initialNotice, syncEnabled } from './auth/session'
+import { scoped, initialNotice, queueEnabled } from './auth/session'
 import { refresh } from './sync/queue'
 import { savePreference } from './sync/db'
 import { preferenceFailed, startSync } from './sync/controller'
@@ -80,7 +80,7 @@ export function App() {
     setSource(next)
     setSelection({ category: 'All' })
     styling.reset()
-    if(syncEnabled())void savePreference(preference,next).catch(preferenceFailed)
+    if(queueEnabled())void savePreference(preference,next).catch(preferenceFailed)
     else try { localStorage.setItem(scoped(preference), next) } catch { /* Browsing still works without preferences. */ }
   }
   function choose(next: Look) {

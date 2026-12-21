@@ -1,5 +1,11 @@
 # DWear-Test 同步驗收
 
+## C.3 限定驗收
+
+僅在需重驗時，於無轉錄的本機 PowerShell 執行 `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Start-CloudPermissions.ps1 -ReadinessC3`。確認 DWear-Test 網址和主機名稱後，在遮罩提示輸入測試公開金鑰、A 信箱、A 密碼、B 信箱、B 密碼。限兩個不同的 example.com 專用一般帳號。切勿使用正式專案。測試只寫入本輪合成資料，私人圖片和刪除標記會保留。
+
+此模式共用 B.3 的合成資料、同意與裝置隔離程式，略過完整權限矩陣及 SQL 探測。以 A 的兩個獨立 Chrome context 測試匯入、圖片引用、日誌、收藏、Insights、離線重連及刪除衝突，B 查詢本輪資料須為空。成功結束碼為 0。離線版 `node tests/release-b3.mjs --offline-c3` 不驗證真實權限。
+
 ## 2026-12-21 · Cloud Sync Launch · 0.5.0-alpha.5
 
 本機候選版已加入正式站專用建置開關、每個帳號與裝置的同意流程、暫停與恢復，以及舊資料移轉審查。正式環境結構與核心權限抽測由使用者完成。新前端尚未部署，正式跨裝置與實機 Safari 待驗收。詳見[啟用方式與驗收](‌../CLOUD_LAUNCH.md)。
@@ -27,7 +33,7 @@ B.3 REAL PASS
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\Github\DWear\tests\Start-CloudPermissions.ps1" -ReleaseB3
 ```
 
-3. 輸入測試 Project URL，對照 Dashboard，重打純主機名稱確認寫入，再依序輸入測試 Publishable Key、A 與 B 的密碼，三者均遮罩。最後只需回傳 **B.3 REAL PASS** 或 **B.3 REAL FAIL / NOT VERIFIED**。失敗時可附最後一行 REAL CHECK 項目名稱。不要傳終端截圖、專案識別、網址、完整錯誤回應或憑證。
+3. 輸入測試 Project URL，對照 Dashboard，重打純主機名稱確認寫入，再依序輸入測試 Publishable Key、A 信箱與密碼、B 信箱與密碼，全部遮罩。最後只需回傳 **B.3 REAL PASS** 或 **B.3 REAL FAIL / NOT VERIFIED**。失敗時可附最後一行 REAL CHECK 項目名稱。不要傳終端截圖、專案識別、網址、完整錯誤回應或憑證。
 
 ### 啟動工具修正 · 0.5.0-alpha.4
 
@@ -97,7 +103,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Start-CloudPermi
 
 1. 在 Dashboard 核對專案名稱為 **DWear-Test**，貼上該專案 HTTPS Project URL。工具讀取本機正式設定以排除同一主機。無法識別或配置不唯一時停止。
 2. 確認投向獨立專案，輸入 DWear-Test，再逐字重打剛核對的 hostname，不含協定與斜線。不同於正式主機不能單獨證明它就是 DWear-Test，專案名稱必須人工核對。
-3. 依序在遮罩提示中輸入該測試專案的 Publishable Key、B.1 一般測試帳號 A 和 B 的密碼。不得使用管理員憑證。不需設定環境變數。工具會透過 Auth 核對身分、時效、專案、一般帳號角色與不同 UUID。
+3. 依序在遮罩提示中輸入該測試專案的 Publishable Key、B.1 專用測試帳號 A 信箱與密碼、B 信箱與密碼。不得使用管理員憑證。不需設定環境變數。工具會透過 Auth 核對身分、時效、專案、一般帳號角色與不同 UUID。
 4. 僅使用工具自動開啟的三個 Chrome 視窗，從選單確認 Test A · Device 1、Test A · Device 2、Test B。雖然顯示相同本機網址，這三個瀏覽器環境由 Playwright 攔截請求，與自行打開的 Local mock 完全分開。只允許限定資料表和本人圖片路徑。短效憑證只用於 Node 程序，網頁不接收密碼或 Token。測試視窗不提供其他對外連線。
 5. 等候第一次同步。若出現 Sync needs attention，先停止新增，記下視窗標籤、動作及簡短提示。切勿記錄請求內容、帳號識別碼、憑證或完整錯誤回應。不可用刪除資料庫或放寬 RLS 的方式排除問題。
 

@@ -1,6 +1,6 @@
 # Windows PowerShell 5.1. Run in a new, non-transcribed -NoProfile process.
 [CmdletBinding()]
-param([switch]$StorageOnly, [switch]$SyncPreview, [switch]$ReleaseB3)
+param([switch]$StorageOnly, [switch]$SyncPreview, [switch]$ReleaseB3, [switch]$ReadinessC3)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -14,6 +14,7 @@ function Invoke-DWearLauncher([string]$Mode, [string]$Target, [string]$Confirmat
     if ($StorageOnly -and $Mode -eq '--run') { $child.StartInfo.Arguments += ' --storage-only' }
     if ($SyncPreview -and $Mode -eq '--run') { $child.StartInfo.Arguments += ' --sync-preview' }
     if ($ReleaseB3 -and $Mode -eq '--run') { $child.StartInfo.Arguments += ' --release-b3' }
+    if ($ReadinessC3 -and $Mode -eq '--run') { $child.StartInfo.Arguments += ' --readiness-c3' }
     $child.StartInfo.WorkingDirectory = $root
     $child.StartInfo.UseShellExecute = $false
     $child.StartInfo.RedirectStandardInput = $true
@@ -38,10 +39,10 @@ function Invoke-DWearLauncher([string]$Mode, [string]$Target, [string]$Confirmat
         } finally {
             $writer.Dispose()
         }
-        if ($ReleaseB3) {
+        if ($ReleaseB3 -or $ReadinessC3) {
             $timeout = if ($Mode -eq '--check-target') { 30000 } else { 1200000 }
             if (-not $child.WaitForExit($timeout)) {
-                Write-Host 'B.3 launcher timeout. Stopping the test process tree.'
+                Write-Host 'DWear launcher timeout. Stopping the test process tree.'
                 & "$env:SystemRoot\System32\taskkill.exe" /PID $child.Id /T /F *> $null
                 if (-not $child.HasExited) { $child.Kill() }
                 throw 'Timeout'
@@ -60,6 +61,7 @@ $values = @()
 $result = 1
 $step = 'test URL or production exclusion check'
 try {
+    if ($ReadinessC3 -and ($StorageOnly -or $SyncPreview -or $ReleaseB3)) { throw 'Choose one mode' }
     if (($StorageOnly -and $SyncPreview) -or ($ReleaseB3 -and ($StorageOnly -or $SyncPreview))) { throw 'Choose one mode' }
     $target = (Read-Host 'DWear-Test Project URL (https://<project-ref>.supabase.co)').Trim()
     if ($target -cnotmatch '\Ahttps://[a-z0-9]{20}\.supabase\.co/?\z') { throw 'Invalid URL' }
@@ -67,7 +69,9 @@ try {
     Invoke-DWearLauncher '--check-target' $target
     $hostname = ([Uri]$target).Host
     Write-Host "DWear-Test target: $hostname"
-    if ($ReleaseB3) {
+    if ($ReadinessC3) {
+        Write-Host 'DWear-Test ONLY. C.3 will create synthetic records, private images and tombstones. Test data remains.'
+    } elseif ($ReleaseB3) {
         Write-Host 'DWear-Test ONLY. Confirming authorizes B.1 and B.3 synthetic writes, private images and tombstones. Test data remains.'
     } elseif ($SyncPreview) {
         Write-Host 'DWear-Test sync preview: changes WILL upload to this test project. Synthetic data only.'
@@ -81,15 +85,17 @@ try {
     $confirmation = Read-Host 'Check the DWear-Test Dashboard and retype the hostname only to continue'
     if ($confirmation -cne $hostname) { throw 'Cancelled' }
     $step = 'masked input'
-    foreach ($label in 'DWear-Test Publishable Key', 'Password for dwear-test-a@example.com', 'Password for dwear-test-b@example.com') {
+    foreach ($label in 'DWear-Test Publishable Key', 'Test A email', 'Test A password', 'Test B email', 'Test B password') {
         $values += (Read-Host $label -AsSecureString)
         if ($values[-1].Length -eq 0) { throw 'Empty value' }
     }
     $step = 'authentication or permission checks'
     Invoke-DWearLauncher '--run' $target $confirmation $values
     $result = 0
+    if ($ReadinessC3) { Write-Host 'C.3 REAL PASS' }
     if ($ReleaseB3) { Write-Host 'B.3 REAL PASS' }
 } catch {
+    if ($ReadinessC3) { Write-Host 'C.3 REAL FAIL / NOT VERIFIED' }
     Write-Host "NOT VERIFIED at $step. No automatic retry." -ForegroundColor Yellow
     if ($ReleaseB3) { Write-Host 'B.3 REAL FAIL / NOT VERIFIED' }
 } finally {

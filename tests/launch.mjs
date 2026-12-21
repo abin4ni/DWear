@@ -2,17 +2,23 @@
 import {chromium} from 'playwright-core'
 import {randomUUID} from 'node:crypto'
 import assert from 'node:assert/strict'
-import {readFileSync,readdirSync} from 'node:fs'
+import {build} from 'vite'
 import {mockCloud} from './sync-mock.mjs'
 import {readCloudflareHeaders} from './cloudflare-headers.mjs'
 const site='https://dwear.pages.dev',service='https://maowwyeuvzlavceyofwv.supabase.co'
 const staticHeaders=readCloudflareHeaders(service)
-const js=readdirSync('dist/assets').filter(f=>f.endsWith('.js')).map(f=>readFileSync('dist/assets/'+f,'utf8')).join('')
+// Never leave a sync-enabled deployment artifact in dist. Only use fixture credentials.
+process.env.VITE_SUPABASE_PUBLISHABLE_KEY='sb_publishable_mock_only'
+process.env.DWEAR_CLOUD_SYNC='enabled'
+const {output}=await build({base:'/',logLevel:'silent',build:{write:false}})
+const files=new Map(output.map(f=>['/'+f.fileName,f.code??f.source]))
+const js=output.filter(f=>f.type==='chunk').map(f=>f.code).join('')
+assert(js.includes('sb_publishable_mock_only'))
 for(const needle of ['__dwearTrial','/__sync','--sync-preview','dwear-test-a','window.probe'])assert(!js.includes(needle))
 assert(js.includes('dwear-private'))
 const browser=await chromium.launch({channel:'chrome'})
 const cloud=mockCloud(),id=randomUUID()
-const out='../DWear.local/ProjectArchive/DWear/V0.5.0-alpha.5/Screenshots/'
+const out='../DWear.local/ProjectArchive/DWear/V0.5.0-C.3/Screenshots/'
 let errors=0
 const pass=s=>console.log('PASS MOCK',s)
 async function device(label,width,height,account=id,origin=site){
@@ -31,12 +37,18 @@ async function device(label,width,height,account=id,origin=site){
   try{
    if(u.origin===origin){
     assert(/^\/(index.html|(brand|demo|assets)\/[\w.-]+)?$/.test(u.pathname))
-    return await route.fulfill({path:'dist'+(u.pathname==='/'?'/index.html':u.pathname),headers:staticHeaders})
+    const path=u.pathname==='/'?'/index.html':u.pathname
+    if(files.has(path)){
+      const contentType=path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'text/html'
+      return await route.fulfill({body:files.get(path),contentType,headers:staticHeaders})
+    }
+    assert(/^\/(brand|demo)\//.test(path))
+    return await route.fulfill({path:'public'+path,headers:staticHeaders})
    }
    assert.equal(u.origin,service)
    const headers={'access-control-allow-origin':origin,'access-control-allow-methods':'GET,POST,OPTIONS,PATCH','access-control-allow-headers':req.headers()['access-control-request-headers']||'*'}
    if(req.method()==='OPTIONS')return await route.fulfill({headers,status:204})
-   assert(req.headers().authorization==='Bearer '+token && req.headers().apikey.startsWith('sb_publishable_'))
+   assert(req.headers().authorization==='Bearer '+token && req.headers().apikey==='sb_publishable_mock_only')
    if(u.pathname==='/auth/v1/user')return await route.fulfill({headers,json:user})
    assert(origin===site&&account===id)
    const result=await cloud.route(account)(req,u.pathname,u.searchParams)
@@ -59,7 +71,24 @@ async function device(label,width,height,account=id,origin=site){
   await p.getByRole('checkbox').check()
   await Promise.all([p.waitForEvent('load'),click(name)])
  }
- return {ctx,p,btn,click,settings,shot,toggle}
+ const add=async name=>{
+   await click('Add clothing')
+   await p.getByLabel('Photo library',{exact:true}).setInputFiles('public/demo/poplin.webp')
+   await p.getByRole('img',{name:'Processed photo'}).waitFor()
+   await click('Next')
+   await p.getByLabel('Name',{exact:true}).fill(name)
+   await click('Save to wardrobe')
+   await btn(name).first().waitFor()
+ }
+ const loginAgain=async()=>{
+   await p.evaluate(k=>localStorage.removeItem(k),key)
+   await p.reload()
+   await click('Menu')
+   await btn('Sign in').waitFor()
+   await p.evaluate(([k,s])=>localStorage.setItem(k,JSON.stringify(s)),[key,session])
+   await p.reload()
+ }
+ return {ctx,p,btn,click,settings,shot,toggle,add,loginAgain}
 }
 try{
  const a=await device('desktop',1440,900)
@@ -75,13 +104,7 @@ try{
  pass('Approved host, five authenticated manifests and empty account pull')
  await Promise.all([a.p.waitForEvent('load'),a.click('Pause sync')])
  const before=cloud.requests
- await a.click('Add clothing')
- await a.p.getByLabel('Photo library',{exact:true}).setInputFiles('public/demo/poplin.webp')
- await a.p.getByRole('img',{name:'Processed photo'}).waitFor()
- await a.click('Next')
- await a.p.getByLabel('Name',{exact:true}).fill('Sample cotton shirt')
- await a.click('Save to wardrobe')
- await a.btn('Sample cotton shirt').first().waitFor()
+ await a.add('Sample cotton shirt')
  await a.settings()
  await a.shot('paused')
  assert.equal(cloud.requests,before)
@@ -106,7 +129,7 @@ try{
  }
  // Existing device preferences require an independent migration confirmation.
  const old=await device('legacy',1440,900)
- await old.p.getByRole('combobox',{name:'Collection'}).selectOption('personal')
+ await old.add('Local cotton shirt')
  await old.settings()
  const checkpoint=cloud.requests
  await old.toggle('Enable Cloud Sync')
@@ -117,8 +140,22 @@ try{
  await old.p.getByText(/and sync to DWear Cloud/).waitFor()
  assert(await old.btn('Import collection').isDisabled())
  await old.click('Cancel')
+ pass('Existing wardrobe held and separate review cancellable')
+ await old.click('Review import')
+ await old.p.getByRole('checkbox').check()
+ await old.click('Import collection')
+ await old.p.getByText('Import complete',{exact:true}).waitFor()
+ await old.p.getByText(/All changes synced/).first().waitFor()
+ const posts=cloud.posts
+ await old.loginAgain()
+ await old.settings()
+ await old.p.getByText(/All changes synced/).first().waitFor()
+ await old.click('Close')
+ for(const name of ['Local cotton shirt','Sample cotton shirt'])await old.btn(name).first().waitFor()
+ assert.equal(cloud.posts,posts)
+ assert.equal([...cloud.rows.keys()].filter(k=>k.includes('/garments/')).length,2)
  await old.ctx.close()
- pass('Existing settings held and separate review cancellable')
+ pass('Mixed account import keeps local and cloud garments, no duplicate after reauthentication')
  const b=await device('second',1440,900,randomUUID())
  await b.p.evaluate(k=>localStorage.setItem('dwear.cloud.v1.'+k,'enabled'),id)
  await b.p.reload()

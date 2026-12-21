@@ -50,7 +50,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Start-CloudPermi
 $LASTEXITCODE
 ```
 
-依序輸入測試 URL、重新確認 hostname、測試 Publishable Key、A 密碼、B 密碼。確認畫面顯示 Storage only。工具會重新核對兩個帳號，以 `--isolated --storage-only` 執行，並在送出請求前阻止 Data API 呼叫。原有 12 組結果不重建。結束碼 0 且同時有 `PASS Storage A`、`PASS Storage B` 和完成訊息才算這次通過。
+依序輸入測試 URL、重新確認 hostname、測試 Publishable Key、A 信箱、A 密碼、B 信箱、B 密碼。確認畫面顯示 Storage only。工具會重新核對兩個帳號，以 `--isolated --storage-only` 執行，並在送出請求前阻止 Data API 呼叫。原有 12 組結果不重建。結束碼 0 且同時有 `PASS Storage A`、`PASS Storage B` 和完成訊息才算這次通過。
 
 - 路徑須為帳號 UUID、sha256 目錄、64 個小寫十六進位字元，無副檔名。每次使用新的合成圖片。政策比對路徑與擁有者，測試端另計算內容雜湊。四種錯誤路徑分開判斷。API 拒絕非法路徑只能證明該請求遭拒，不能單獨證明是哪條 RLS 生效。
 - 超限檔為 26,214,401 bytes 的 PNG，含有效 CRC。此項限時 120 秒，兩帳號合計可能上傳約 50 MiB。錯誤 MIME 另用小型 PNG 搭配 text/plain。兩者使用不同的相符雜湊。檢查分別要求大小或格式拒絕的明確證據。
@@ -68,7 +68,7 @@ $LASTEXITCODE
 
 1. 輸入 DWear-Test 的 Project URL，格式為 https:// 加上 20 位英數小寫 project ref 和 .supabase.co。只接受 HTTPS，可帶結尾斜線。啟動工具唯讀檢查 .env.local 的正式網址，讀取失敗、格式不明或主機相同時停止。
 2. 對照 Dashboard 確認是 DWear-Test，重新輸入畫面上的完整 hostname，不含 https:// 或斜線。輸入不符即取消。之後會建立合成測試資料。
-3. 依序於遮罩提示輸入該測試專案的 sb_publishable_ 金鑰、dwear-test-a@example.com 密碼與 dwear-test-b@example.com 密碼。禁止使用正式帳號、管理員或後端金鑰。若尚未準備好，按 Ctrl+C 停止。
+3. 依序於遮罩提示輸入該測試專案的 sb_publishable_ 金鑰、專用測試帳號 A 信箱與密碼、B 信箱與密碼（兩個不同的 example.com 測試信箱）。禁止使用正式帳號、管理員或後端金鑰。若尚未準備好，按 Ctrl+C 停止。
 4. 登入前再次檢查目標。使用 Email/Password Auth 逐一登入，禁止 HTTP 重新導向。僅接受時效不超過一小時的 Access Token，核對來源與期限，並向 Auth 的 user 端點確認兩個已驗證 Email、一般使用者角色、非匿名身分以及不同 UUID。通過後才會自動呼叫 `npm.cmd run test:cloud -- --isolated`。
 5. 只有結束碼 0 且完整看到 14 組 PASS 和完成訊息才算通過。其他情況視為未驗證。檢查最後一個階段、網路與帳號狀態，勿貼上密碼、金鑰、Token 或原始 Auth 回應。
 

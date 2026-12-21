@@ -128,6 +128,43 @@ try{
   await page.getByText('Test account').waitFor()
   check(renewed===1)
   pass('Real npm SDK: refresh after simulated expiry')
+  if(process.argv[3]==='--rollback'){
+    step='rollback'
+    check(target==='cloudflare')
+    const consent='dwear.cloud.v1.'+fixture.id
+    await page.evaluate(k=>localStorage.setItem(k,'enabled'),consent)
+    await page.reload()
+    await click('Menu')
+    await page.getByText('Cloud Sync · Paused').waitFor()
+    check(await button('Sync now').count()===0)
+    await page.reload()
+    await page.getByRole('link',{name:'Wardrobe',exact:true}).click()
+    await page.getByRole('combobox',{name:'Collection'}).selectOption('personal')
+    await click('Add clothing')
+    await page.getByLabel('Photo library',{exact:true}).setInputFiles('public/demo/poplin.webp')
+    await page.getByRole('img',{name:'Processed photo'}).waitFor()
+    await click('Next')
+    await page.getByLabel('Name',{exact:true}).fill('Rollback shirt')
+    await click('Save to wardrobe')
+    await button('Rollback shirt').first().waitFor()
+    await page.reload()
+    await button('Rollback shirt').first().waitFor()
+    const queued=await page.evaluate(async id=>{
+      const db=await new Promise((resolve,reject)=>{
+        const r=indexedDB.open('dwear-wardrobe.'+id)
+        r.onsuccess=()=>resolve(r.result)
+        r.onerror=()=>reject(r.error)
+      })
+      const request=db.transaction('outbox').objectStore('outbox').getAll()
+      db.close()
+      return new Promise(resolve=>{request.onsuccess=()=>resolve(request.result.map(j=>j.table))})
+    },fixture.id)
+    check(await page.evaluate(k=>localStorage.getItem(k),consent)==='paused')
+    for(const table of ['images','garments','preferences'])check(queued.includes(table))
+    check(errors===0)
+    pass('Rollback pauses consent, persists photo, garment and preference jobs across reload with no sync traffic')
+    await click('Menu')
+  }
   step='sign-out'
   await Promise.all([page.waitForEvent('load'),click('Sign out')])
   await click('Menu')

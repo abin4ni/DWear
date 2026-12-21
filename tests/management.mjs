@@ -250,7 +250,7 @@ export async function management({device,pass,wait,info,click,shot,add,change,ro
   await wait(legacy)
   assert.equal(cloud.posts-oldPosts,3)
   pass('Legacy hold reconciles local garment once after consent')
-  const sql=await readFile('docs/security/20261221000200_restore.draft.sql','utf8')
+  const sql=await readFile('docs/security/20261221000300_restore.sql','utf8')
   for(const guard of ['auth.uid() is distinct from old.owner_id','new.expected_version is distinct from old.version',
     'requested is distinct from old.version','old.deleted_at is not null','security invoker'])assert.ok(sql.includes(guard))
   assert.doesNotMatch(sql,/security definer|disable row level|create policy/i)

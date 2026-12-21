@@ -10,6 +10,7 @@ export async function assets(instrument=false){
     transform(code,id){
       if(!id.endsWith('/src/main.tsx'))return
       return code+`
+        import { queue } from './sync/queue'
         import * as library from './data/storage'
         import * as history from './data/history'
         import { defaults, ids } from './data/wardrobe'
@@ -20,7 +21,7 @@ export async function assets(instrument=false){
         import { verifyPhoto } from './sync/codec'
         import * as migration from './sync/migrate'
         import * as resolution from './sync/resolve'
-        window.probe={migration,resolution,library,history,defaults,ids,snapshot,savePreference,owner,syncNow,status,backup,verifyPhoto}
+        window.probe={queue,migration,resolution,library,history,defaults,ids,snapshot,savePreference,owner,syncNow,status,backup,verifyPhoto}
       `
     }
   }]:[]})
