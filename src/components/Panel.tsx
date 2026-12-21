@@ -9,7 +9,7 @@ import styles from './Panel.module.css'
 const titles = { search: 'Find a piece', menu: 'DWear', favorites: 'Favorite outfits' }
 export type PanelName = keyof typeof titles
 export function Panel({ name, close, show, select, favorites, unavailable, choose, source, pieces }: {
-  name: PanelName; close: () => void; show: (name: PanelName | 'add' | 'backup' | 'login') => void; select: (piece: Piece) => void
+  name: PanelName; close: () => void; show: (name: PanelName | 'add' | 'backup' | 'storage' | 'login') => void; select: (piece: Piece) => void
   unavailable: number
   pieces: Piece[]; source: Collection
   favorites: Look[]; choose: (index: number) => void
@@ -35,10 +35,11 @@ export function Panel({ name, close, show, select, favorites, unavailable, choos
         </button>)}
       </>}
       {name === 'menu' && <>
-        <p>Daily Wear · {source === 'demo' ? 'Demo Collection' : 'My Wardrobe'} · v0.5.0-alpha.3</p>
+        <p>Daily Wear · {source === 'demo' ? 'Demo Collection' : 'My Wardrobe'} · v0.5.0-alpha.4</p>
         <Account open={()=>show('login')}/>
         <button className={styles.entry} onClick={() => show('favorites')}>Favorite outfits ({favorites.length}) <Icon name="right" size={16}/></button>
         <button className={styles.entry} onClick={() => show('add')}>Add clothing <Icon name="add" size={17}/></button>
+        <button className={styles.entry} onClick={() => show('storage')}>Data &amp; Storage <Icon name="right" size={16}/></button>
         <button className={styles.entry} onClick={() => show('backup')}>Data &amp; Backup <Icon name="right" size={16}/></button>
       </>}
       {name === 'favorites' && <>

@@ -1,4 +1,4 @@
-import { scoped, syncEnabled, sessionSignal } from '../auth/session'
+import { account, scoped, syncEnabled, sessionSignal } from '../auth/session'
 import { emptyMeta, prefKeys, queue, trackEntry, trackFavorite } from '../sync/queue'
 import { parts, piecesOf, serializeEntry, type Entry, type Favorite } from './history'
 import { demoPieces, type Details, type Garment, type Piece } from './wardrobe'
@@ -7,10 +7,10 @@ const stores = ['garments', 'images', 'favorites', 'journal']
 const imageKeys = ['originalRef', 'processedRef'] as const
 export type Photos = { original: Blob; processed: Blob }
 
-function open() {
+function open(guest=false) {
   return new Promise<IDBDatabase>((resolve, reject) => {
-    const enabled = syncEnabled()
-    const request = indexedDB.open(scoped('dwear-wardrobe'), enabled ? 3 : 2)
+    const enabled = !guest && !!account()
+    const request = indexedDB.open(guest?'dwear-wardrobe':scoped('dwear-wardrobe'), enabled ? 3 : 2)
     let blocked = false
     request.onupgradeneeded = event => {
       const db = request.result
@@ -28,7 +28,7 @@ function open() {
         const state=db.createObjectStore('sync')
         db.createObjectStore('outbox',{keyPath:'seq',autoIncrement:true})
         // Even untracked old preferences must never trigger a silent migration.
-        const legacy=event.oldVersion>0 || prefKeys.some(k=>localStorage.getItem(scoped(k))!==null)
+        const legacy=!syncEnabled() || event.oldVersion>0 || prefKeys.some(k=>localStorage.getItem(scoped(k))!==null)
         state.put({...emptyMeta(),legacy},'state')
       }
     }
@@ -47,8 +47,9 @@ function open() {
 }
 
 // Queue dependent requests in IDB events. Resolve only after the whole transaction commits.
-export async function transaction(mode: IDBTransactionMode, run: (items: IDBObjectStore, images: IDBObjectStore, abort: (reason: string) => void) => void) {
-  const db = await open()
+export async function transaction(mode: IDBTransactionMode, run: (items: IDBObjectStore, images: IDBObjectStore, abort: (reason: string) => void) => void, guest=false) {
+  if(guest&&mode!=='readonly')throw Error('Read only')
+  const db = await open(guest)
   try {
     await new Promise<void>((resolve, reject) => {
       const enabled=db.version===3
@@ -116,7 +117,7 @@ function release(items: IDBObjectStore, images: IDBObjectStore, key: string) {
     if (!original.result && !processed.result && !history.result) {
       // An offline create followed by a delete still needs the original bytes
       // until all dependent writes (including historical snapshots) commit.
-      if(items.transaction.objectStoreNames.contains('sync')){
+      if(syncEnabled()&&items.transaction.objectStoreNames.contains('sync')){
         const read=images.get(key)
         read.onsuccess=()=>{
           if(read.result)items.transaction.objectStore('sync').put(read.result,'hold/'+key)

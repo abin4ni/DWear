@@ -1,7 +1,10 @@
-import { owner, scoped, syncEnabled } from '../auth/session'
+import { sessionSignal, owner, scoped, syncEnabled } from '../auth/session'
 import { transaction } from '../data/storage'
-import { assertActive, queue, refresh, type Job, type Meta } from './queue'
+import { queue, refresh, type Job, type Meta } from './queue'
 
+export function assertActive(id:string){
+  if(id==='guest'||owner()!==id||sessionSignal.aborted)throw Error('Inactive account')
+}
 export function openState(id:string, mode:IDBTransactionMode, edit:(state:Meta, tx:IDBTransaction, abort:(s:string)=>void)=>void){
   assertActive(id)
   return transaction(mode, (items,_,abort)=>{

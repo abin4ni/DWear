@@ -4,7 +4,7 @@ import { Remote, SyncFault, ensure, type Row } from './remote'
 import { assertActive, slot, tables, type Job, type Meta, type Table } from './queue'
 import type { Garment } from '../data/wardrobe'
 
-function head(row:Row,local:string){
+export function head(row:Row,local:string){
   return {version:row.version,updated:row.updated_at,dead:!!row.deleted_at,local}
 }
 
@@ -20,15 +20,18 @@ async function push(api:Remote,job:Job,state:Meta){
   const {table,key,local,value}=job
   const index=slot(table,key)
   const base=state.heads[index]
-  if(base?.dead || (!base&&!value))return conflict(id,job,await api.get(table,key))
+  if(job.recheck)return conflict(id,job,await api.get(table,key))
+  if(job.restore && (!base?.dead||job.restore!==base.version))return conflict(id,job,await api.get(table,key))
+  if((base?.dead && (!job.restore||job.restore!==base.version)) || (!base&&!value))return conflict(id,job,await api.get(table,key))
   for(const ref of references(job)){
     const parent=state.heads[slot(ref.table,ref.key)]
     ensure(parent && !(ref.table==='images'&&parent.dead))
   }
-  let row:Row|undefined
+  let row:Row|undefined, bytes=0
   if(table==='images'){
     const blob=await cached(id,key)
     ensure(blob)
+    bytes=blob.size
     await verifyPhoto(key,blob)
     row=await api.get(table,key)
     if(row?.deleted_at)return conflict(id,job,row)
@@ -42,8 +45,9 @@ async function push(api:Remote,job:Job,state:Meta){
   }
   if(!row){
     try {
-      row=await api.write(table,key,base?.version??0,fields(job))
+      row=await api.write(table,key,base?.version??0,{...fields(job),...(job.restore?{restore_version:job.restore}:{})})
     } catch(e){
+      if(job.restore&&e instanceof SyncFault&&e.kind==='attention')return conflict(id,job,await api.get(table,key))
       if(!(e instanceof SyncFault&&e.kind==='race'))throw e
       row=await api.get(table,key)
       if(!row)return conflict(id,job)
@@ -63,7 +67,13 @@ async function push(api:Remote,job:Job,state:Meta){
     const out=tx.objectStore('outbox')
     ensure(job.seq!==undefined)
     out.delete(job.seq)
+    if(bytes)(meta.sizes??={})[key]=bytes
     meta.heads[index]=head(saved,local)
+    if(meta.migration && job.batch===meta.migration.id){
+      meta.migration.done++
+      delete meta.migration.inFlight
+      delete meta.migration.failure
+    }
   })
 }
 
@@ -83,7 +93,7 @@ async function pull(api:Remote,state:Meta){
         ensure(prev.dead===!!entry.deleted_at && prev.updated===entry.updated_at)
         continue
       }
-      ensure(!prev || (!prev.dead && entry.version>prev.version))
+      ensure(!prev || entry.version>prev.version)
       if(entry.deleted_at){
         heads[index]=head(entry,prev?.local??key)
         if(prev)updates.push({table,key,local:prev.local,value:null,op:''})
@@ -140,7 +150,10 @@ async function pull(api:Remote,state:Meta){
       }
       const store=tx.objectStore('sync')
       store.delete(IDBKeyRange.bound('hold/','hold/\uffff'))
-      store.put({...meta,heads,prefs:{...meta.prefs,...prefs},last:Date.now(),failures:0,retryAt:0},'state')
+      if(meta.migration)meta.migration={...meta.migration,finished:true,failure:undefined}
+      const sizes={...meta.sizes}
+      for(const [key,blob] of photos)sizes[key]=blob.size
+      store.put({...meta,heads,sizes,prefs:{...meta.prefs,...prefs},last:Date.now(),failures:0,retryAt:0},'state')
     }
   })
   assertActive(id)
@@ -151,8 +164,14 @@ async function pull(api:Remote,state:Meta){
 export async function synchronize(api:Remote){
   for(;;){
     const {state,first}=await snapshot(api.id)
-    if(state.legacy||state.conflict)throw new SyncFault('attention')
-    if(first)await push(api,first,state)
+    if(state.legacy||state.conflict||state.migration?.paused)throw new SyncFault('attention')
+    if(first){
+      if(first.batch)await openState(api.id,'readwrite',meta=>{
+        ensure(meta.migration&&!meta.migration.paused&&meta.migration.id===first.batch)
+        meta.migration.inFlight=first.op
+      })
+      await push(api,first,state)
+    }
     else if(await pull(api,state))return
   }
 }

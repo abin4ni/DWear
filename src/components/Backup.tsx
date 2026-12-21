@@ -1,6 +1,7 @@
 import { scoped, account } from '../auth/session'
 import { useRef, useState } from 'react'
-import { exportBackup, inspectBackup, restoreBackup } from '../data/backup'
+import { compareData, capacity } from '../sync/migrate'
+import { readData, exportBackup, inspectBackup, restoreBackup } from '../data/backup'
 import { localDay } from '../data/history'
 import { storageMessage } from '../data/storage'
 import { Dialog } from './Dialog'
@@ -9,6 +10,7 @@ import css from './Records.module.css'
 export function Backup({close}: {close:()=>void}) {
   const picker=useRef<HTMLInputElement>(null)
   const [data,setData]=useState<Awaited<ReturnType<typeof inspectBackup>>>()
+  const [stats,summary]=useState<ReturnType<typeof compareData>>()
   const [busy,setBusy]=useState(false)
   const [status,setStatus]=useState('')
   const [error,setError]=useState('')
@@ -37,6 +39,7 @@ export function Backup({close}: {close:()=>void}) {
   async function load(file: File) {
     setData(undefined)
     const result=await inspectBackup(file,setStatus)
+    summary(compareData(result,await readData()))
     setData(result)
     setStatus('Backup verified')
   }
@@ -64,6 +67,7 @@ export function Backup({close}: {close:()=>void}) {
     {status && <p role="status">{status}</p>}
     {error && <p role="alert">{error}</p>}
     {data && <>
+      {stats&&<p>Format {data.format} · Verified owner → {account()?.name??'Guest'} · {capacity(stats.bytes)} images · {capacity(stats.extra)} new · {stats.duplicates} duplicates · {stats.conflicts} conflicts. {account()?'Local replacement only. Sync requires separate review.':''}</p>}
       <div className={css.totals}>
         {['Garments','Images','Favorites','Entries'].map((label,i)=><span key={label}>
           <b>{[data.garments.length,data.blobs.size,data.favorites.length,data.journal.length][i]}</b>{label}</span>)}

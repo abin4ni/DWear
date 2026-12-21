@@ -1,6 +1,6 @@
 # DWear · Daily Wear
 
-V0.5.0-B.2（0.5.0-alpha.3）支援選用 Google 登入，並依身分分開儲存資料。延續既有功能，支援持久收藏、穿搭日誌、衣櫥統計與本機備份。可將衣物照片存入瀏覽器，依分類、標籤搜尋，並選擇一般隨機或依天氣搭配。初次開啟顯示 Demo Collection（11 件服裝與 1 雙鞋），可在標題下方切換 My Wardrobe。第一次儲存衣物就會切到自己的衣櫥。兩個來源獨立，記住上次選擇。
+V0.5.0-B.3（0.5.0-alpha.4）支援選用 Google 登入，並依身分分開儲存資料。延續既有功能，支援持久收藏、穿搭日誌、衣櫥統計與本機備份。可將衣物照片存入瀏覽器，依分類、標籤搜尋，並選擇一般隨機或依天氣搭配。初次開啟顯示 Demo Collection（11 件服裝與 1 雙鞋），可在標題下方切換 My Wardrobe。第一次儲存衣物就會切到自己的衣櫥。兩個來源獨立，記住上次選擇。
 
 ## 啟動
 
@@ -13,11 +13,19 @@ npm.cmd run dev
 
 預設網址為 [Wardrobe](http://127.0.0.1:5173/#/wardrobe)、[Today](http://127.0.0.1:5173/#/today) 和 [Journal](http://127.0.0.1:5173/#/journal)。若預設連接埠已被使用，請依終端機實際列出的 Local 網址開啟。按 Ctrl+C 停止該終端機的開發服務。
 
+## B.3 資料管理
+
+Menu → Data & Storage 可查看帳號、去重圖片容量、待送與衝突數量。登入後使用 Review import 核對 Guest 來源與目的地。一般網站只做本機匯入。原 Data & Backup 入口保留。正式同步關閉，恢復 SQL 仍是草案。
+
+- [移轉、復原點與衝突](docs/DATA_MIGRATION.md)
+- [本機與 DWear-Test 操作](docs/security/SYNC_TEST.md)
+- 先執行 npm.cmd run build，再執行 npm.cmd run test:management。模擬預覽使用 npm.cmd run preview:sync，先在 [Guest](http://127.0.0.1:4213/DWear/?guest#/wardrobe) 加入示範資料，再開 [模擬帳號](http://127.0.0.1:4213/DWear/)。
+
 ## B.2 同步測試
 
 一般開發與正式建置維持 Cloud Sync 關閉。選擇以下獨立入口，請只用人工資料。
 
-- 執行 `npm.cmd run preview:sync`，在 [本機模擬](http://127.0.0.1:4212/DWear/) 的 Menu 查看狀態、上次成功時間及 Sync now。模擬端只存在本機記憶體。
+- 執行 `npm.cmd run preview:sync`，在 [本機模擬](http://127.0.0.1:4213/DWear/) 的 Menu 查看狀態、上次成功時間及 Sync now。模擬端只存在本機記憶體。
 - 先 build 再執行 `npm.cmd run test:sync`，以 Chrome 模擬多裝置、斷線復原、圖片驗證、衝突及帳號隔離。
 - [DWear-Test 手動驗收](docs/security/SYNC_TEST.md) 使用受限的 PowerShell 測試入口，僅在核對測試主機與明確同意後寫入測試專案。B.2 已結案。使用者已完成 DWear-Test 真實同步手動驗收 10/10。另行重跑的本機回歸 60/60、SDK 6/6、B.1 離線安全 25/25、同步模擬 21/21 均通過。正式站同步保持關閉。
 - [同步架構、狀態及上線前條件](docs/CLOUD_SYNC.md) 說明舊帳號資料與還原備份的保護機制。Guest 不會自動移轉。
@@ -88,7 +96,7 @@ npm.cmd run build
 npm.cmd test
 ```
 
-Build 包含 TypeScript 檢查。測試以 playwright-core 啟動已安裝的 Chrome 和臨時 Vite preview，讀取獨立測試建置。若使用 Edge，可先設定 `$env:BROWSER_CHANNEL = 'msedge'`。測試使用獨立設定檔與公開示範圖，本版驗收資料存放於 `D:\Github\DWear.local\ProjectArchive\DWear\V0.5.0-B.2`，與網站專案平行。自動化測試暫存於該版本的 .work/，交付只選取代表性畫面和核准的測試紀錄。npm test 包含可重複的模擬預報，實際連線另執行 `node tests/live-weather.mjs`，使用固定臺北市座標。手動瀏覽可執行 `npm.cmd run preview`。驗收歸檔方式見 AGENTS.md。
+Build 包含 TypeScript 檢查。測試以 playwright-core 啟動已安裝的 Chrome 和臨時 Vite preview，讀取獨立測試建置。若使用 Edge，可先設定 `$env:BROWSER_CHANNEL = 'msedge'`。測試使用獨立設定檔與公開示範圖，本版驗收資料存放於 `D:\Github\DWear.local\ProjectArchive\DWear\V0.5.0-B.3`，與網站專案平行。自動化測試暫存於該版本的 .work/，交付只選取代表性畫面和核准的測試紀錄。npm test 包含可重複的模擬預報，實際連線另執行 `node tests/live-weather.mjs`，使用固定臺北市座標。手動瀏覽可執行 `npm.cmd run preview`。驗收歸檔方式見 AGENTS.md。
 
 ## GitHub Pages 部署
 

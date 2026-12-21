@@ -2,9 +2,10 @@
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { assets, base } from './sync-browser.mjs'
+import { assets } from './sync-browser.mjs'
 import { mockCloud } from './sync-mock.mjs'
 
+const base='http://127.0.0.1:4213/DWear/'
 const origin=new URL(base)
 const files=await assets()
 const trial={owner:randomUUID(),run:randomUUID(),label:'Local mock',expires:Date.now()+86400000}
@@ -35,7 +36,7 @@ export const server=createServer(async(req,res)=>{
     if(!u.href.startsWith(base)||req.method!=='GET')return send(404)
     const path=u.pathname.slice(7)||'index.html'
     let data=files.get(path)
-    if(path==='index.html')data=data.replace('<head>','<head><script>window.__dwearTrial='+JSON.stringify(trial)+'</script>')
+    if(path==='index.html')data=data.replace('<head>','<head><script>if(location.search!=="?guest")window.__dwearTrial='+JSON.stringify(trial)+'</script>')
     if(/^(demo|brand)\/[a-z]+\.(png|webp)$/.test(path))data=await readFile('public/'+path)
     if(!data)return send(404)
     send(200,data,types[path.split('.').at(-1)])

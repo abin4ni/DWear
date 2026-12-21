@@ -6,7 +6,7 @@ import { mkdir, mkdtemp, readFile, readdir } from 'node:fs/promises'
 import { assets, base, install, bridge } from './sync-browser.mjs'
 import { mockCloud } from './sync-mock.mjs'
 
-const dir=resolve('../DWear.local/ProjectArchive/DWear/V0.5.0-B.2')
+const dir=resolve('../DWear.local/ProjectArchive/DWear/V0.5.0-B.3')
 await mkdir(dir+'/.work',{recursive:true})
 await mkdir(dir+'/Screenshots',{recursive:true})
 const profile=await mkdtemp(dir+'/.work/mock-')
@@ -97,6 +97,10 @@ async function change(p,id,name){
 }
 let focus
 try{
+  if(process.argv.includes('--management')){
+    const {management}=await import('./management.mjs')
+    await management({device,pass,wait,info,click,shot,add,change,rows,sync,network,cloud,userA,userB,base,attention})
+  }else{
   const js=(await Promise.all((await readdir('dist/assets')).filter(f=>f.endsWith('.js')).map(f=>readFile('dist/assets/'+f,'utf8')))).join('')
   for(const value of ['__dwearTrial','/__sync','dwear-private','dwear-test-a','Sync now','window.probe','--sync-preview'])assert.ok(!js.includes(value))
   pass('Production bundle excludes the test bridge, identity, remote routes and Sync now')
@@ -351,6 +355,7 @@ try{
   })
   await timeout.waitForFunction(()=>window.probe?.owner()==='guest')
   pass('Expired test session stops the engine and returns to Guest')
+  }
   assert.deepEqual(cloud.faults,[])
   assert.deepEqual(errors,[])
   assert.equal(http,cloud.expected)
@@ -358,6 +363,7 @@ try{
   console.log('MOCK HTTP errors='+http+' expected='+cloud.expected+' console errors='+consoles+' runtime errors='+errors.length)
   pass('Runtime clean. HTTP failures limited to injected interruptions and intentional CAS replay')
 } catch(e) {
+  if(process.argv.includes('--management'))console.error(e.name,e.stack?.match(/management.mjs:\d+/)?.[0],e.message.slice(0,130))
   console.error('FAILED after',step,'| fixture errors',cloud.faults,'| type',e.name,'| source',e.stack?.match(/sync.mjs:\d+/)?.[0])
   if(focus&&!focus.isClosed())console.error('Safe state',await focus.evaluate(()=>window.probe?.status()).catch(()=>null))
   process.exitCode=1

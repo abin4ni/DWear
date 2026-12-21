@@ -1,7 +1,7 @@
 {
   "name": "dwear",
   "private": true,
-  "version": "0.5.0-alpha.3",
+  "version": "0.5.0-alpha.4",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
@@ -10,6 +10,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "test:sdk": "node tests/sdk.mjs",
     "preview:sync": "node tests/sync-demo.mjs",
+    "test:management": "node tests/sync.mjs --management",
     "test:sync": "node tests/sync.mjs",
     "test:cloud": "node tests/cloud-permissions.mjs",
     "test": "vite build --mode guest-test && node tests/smoke.mjs && node tests/personal.mjs && node tests/weather.mjs && node tests/journal.mjs && node tests/auth.mjs"

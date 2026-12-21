@@ -10,6 +10,7 @@ import { demoPieces, ids, makePool, resolveLook, same, type Look, type Piece } f
 import { favoriteKey, localDay, snapshot, type Entry, type Favorite } from './data/history'
 import { storageMessage } from './data/storage'
 import { RecordEditor } from './components/RecordEditor'
+import { DataStorage } from './components/DataStorage'
 import { Backup } from './components/Backup'
 import { Journal } from './pages/Journal'
 import { useWardrobe } from './data/useWardrobe'
@@ -32,7 +33,7 @@ function lastSource(): Collection {
 export function App() {
   const personal = useWardrobe()
   const [page, setPage] = useState(route)
-  const [panel, show] = useState<PanelName | 'add' | 'edit' | 'backup' | 'login'>()
+  const [panel, show] = useState<PanelName | 'add' | 'edit' | 'backup' | 'storage' | 'login'>()
   const [source, setSource] = useState(lastSource)
   useEffect(()=>{
     const update=()=>setSource(lastSource())
@@ -146,7 +147,7 @@ export function App() {
     {wear && <RecordEditor wear entry={wear} previous={personal.journal.find(e=>e.date===wear.date)} pieces={pieces}
       close={()=>setWear(undefined)} save={async (previous,next)=>{ await personal.log(previous,next); setMessage('Saved to Journal.') }}/>}
     {message && <button className={styles.toast} role="status" onClick={()=>setMessage('')}>{message}</button>}
-    {panel === 'login' ? <Login close={close} hasData={!!(personal.items.length||personal.journal.length||personal.favorites.length||personal.error||personal.loading)}/> : panel === 'backup' ? <Backup close={close}/> : panel === 'add' || panel === 'edit' ? <Editor current={editing} close={close}
+    {panel === 'login' ? <Login close={close} hasData={!!(personal.items.length||personal.journal.length||personal.favorites.length||personal.error||personal.loading)}/> : panel === 'storage' ? <DataStorage close={close} backup={()=>show('backup')}/> : panel === 'backup' ? <Backup close={close}/> : panel === 'add' || panel === 'edit' ? <Editor current={editing} close={close}
       category={selection.category === 'All' ? 'Tops' : selection.category}
       save={async (details, photos) => {
         const item = await personal.save(details, editing, photos)

@@ -58,7 +58,7 @@ export function mockCloud(){
       }else{
         assert.equal(method,'PATCH')
         if(!current||q.get('version')!=='eq.'+current.version)return {json:[]}
-        if(current.deleted_at||change.expected_version!==current.version)return failure(409)
+        if((current.deleted_at?change.restore_version!==current.version:change.restore_version!==undefined)||change.expected_version!==current.version)return failure(409)
       }
       if(table==='images')assert.ok(blobs.has(id+'/'+key))
       for(const [k,v] of Object.entries(change)){
@@ -69,6 +69,7 @@ export function mockCloud(){
       const now='2026-12-21T01:23:00.000Z'
       const row={...current,...change,version:(current?.version??0)+1,updated_at:now,deleted_at:change.request_delete?now:null}
       if(row.deleted_at)row.payload={}
+      if(['favorites','journal','garments'].includes(table))row.restore_version=null
       delete row.request_delete
       delete row.expected_version
       rows.set(prefix+key,row)

@@ -6,7 +6,8 @@ import { validSettings } from '../weather/useWeather'
 
 const preferenceKeys = ['dwear.collection','dwear.weather.v1','dwear.today.personal','dwear.today.demo']
 type Preferences = Record<string,string | null>
-type Data = {
+export type Data = {
+  format?:number
   garments: Garment[]
   favorites: Favorite[]
   journal: Entry[]
@@ -27,8 +28,8 @@ const digest = /^[a-f0-9]{64}$/
 function check(ok: unknown, message = 'Invalid or damaged backup. Nothing was replaced.'): asserts ok {
   if (!ok) throw new Error(message)
 }
-function settings() {
-  return Object.fromEntries(preferenceKeys.map(k=>[k,localStorage.getItem(scoped(k))]))
+function settings(guest=false) {
+  return Object.fromEntries(preferenceKeys.map(k=>[k,localStorage.getItem(guest?k:scoped(k))]))
 }
 function setPreferences(values: Preferences) {
   for (const k of preferenceKeys) {
@@ -124,8 +125,8 @@ function validate(m: Manifest) {
   }
   check(!used.size,'Missing image reference in backup.')
 }
-async function readData() {
-  const data: Data = {garments:[],favorites:[],journal:[],preferences:settings(),blobs:new Map()}
+export async function readData(guest=false) {
+  const data: Data = {garments:[],favorites:[],journal:[],preferences:settings(guest),blobs:new Map()}
   await transaction('readonly',(items,images)=>{
     for (const name of ['garments','favorites','journal'] as const) {
       const req=items.transaction.objectStore(name).getAll()
@@ -136,7 +137,7 @@ async function readData() {
       const c=req.result
       if(c){ data.blobs.set(String(c.key),c.value); c.continue() }
     }
-  })
+  },guest)
   return data
 }
 export async function verifyImage(key: string, blob: Blob, display: boolean) {
@@ -156,16 +157,25 @@ export async function verifyImage(key: string, blob: Blob, display: boolean) {
     } finally { img.removeAttribute('src'); URL.revokeObjectURL(url) }
   }
 }
-export async function exportBackup(progress: Progress) {
+export async function exportBackup(progress: Progress, recoveryId?:string) {
   progress('Reading wardrobe…')
-  const {blobs,...rows}=await readData()
+  let data:Data|undefined
+  if(recoveryId){
+    await transaction('readonly',(items,_,abort)=>{
+      if(owner()==='guest')return abort('Account required.')
+      const req=items.transaction.objectStore('sync').get('recovery/'+recoveryId)
+      req.onsuccess=()=>{data=req.result?.before}
+    })
+    check(data,'Recovery point unavailable.')
+  }else data=await readData()
+  const {blobs,...rows}=data
   // The local sync cache can retain a blob after a remote tombstone.
   const referenced=new Set([...rows.garments.flatMap(g=>[g.originalRef,g.processedRef]),...rows.journal.flatMap(e=>e.refs)])
   for(const key of blobs.keys())if(!referenced.has(key))blobs.delete(key)
   const current=new Set(rows.garments.map(p=>p.id))
   const missing=[...new Set(rows.favorites.filter(f=>f.source==='personal').flatMap(f=>Object.values(f.ref)).filter(id=>id && !current.has(id)))]
   const images=[...blobs].map(([key,blob])=>({key,size:blob.size,type:blob.type}))
-  const manifest: Manifest = {format:2,owner:owner(),app:'0.5.0-alpha.3',created:new Date().toISOString(),...rows,missing,images}
+  const manifest: Manifest = {format:2,owner:owner(),app:'0.5.0-alpha.4',created:new Date().toISOString(),...rows,missing,images}
   const index=new Blob([JSON.stringify(manifest)])
   check(index.size<=maxIndex,'Backup index is too large.')
   sizeCheck(headerLength+index.size+images.reduce((sum,i)=>sum+i.size,0))
@@ -202,7 +212,7 @@ export async function inspectBackup(file: File, progress: Progress): Promise<Dat
     offset+=i.size
   }
   check(offset===file.size)
-  return {garments:m.garments,favorites:m.favorites,journal:m.journal,preferences:m.preferences,blobs}
+  return {format:m.format,garments:m.garments,favorites:m.favorites,journal:m.journal,preferences:m.preferences,blobs}
 }
 
 // Keep the old DB until all four stores and the preference mirror succeed.
@@ -218,7 +228,7 @@ export async function restoreBackup(data: Data) {
         const read=state.get('state')
         read.onsuccess=()=>{
           if(pending.result || read.result.conflict)return abort('Resolve pending sync changes before restoring.')
-          state.put({...read.result,legacy:true},'state')
+          state.put({...read.result,legacy:true,migration:undefined,prefs:{}},'state')
         }
       }
       for(const name of ['garments','favorites','journal'] as const){

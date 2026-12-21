@@ -18,7 +18,9 @@ export async function assets(instrument=false){
         import { syncNow, status } from './sync/controller'
         import * as backup from './data/backup'
         import { verifyPhoto } from './sync/codec'
-        window.probe={library,history,defaults,ids,snapshot,savePreference,owner,syncNow,status,backup,verifyPhoto}
+        import * as migration from './sync/migrate'
+        import * as resolution from './sync/resolve'
+        window.probe={migration,resolution,library,history,defaults,ids,snapshot,savePreference,owner,syncNow,status,backup,verifyPhoto}
       `
     }
   }]:[]})
@@ -26,13 +28,13 @@ export async function assets(instrument=false){
 }
 
 export async function install(ctx,files,trial,handle){
-  if(trial)await ctx.addInitScript(info=>{window.__dwearTrial=info},trial)
+  if(trial)await ctx.addInitScript(info=>{if(location.search!=='?guest')window.__dwearTrial=info},trial)
   await ctx.route('**/*',async route=>{
     const req=route.request(), u=new URL(req.url())
     try{
       if(u.origin!==new URL(base).origin)return await route.abort()
       if(u.pathname.startsWith('/__sync/')){
-        if(!trial||!req.frame().url().startsWith(base)||Date.now()>=trial.expires)return await route.fulfill({status:401})
+        if(req.frame().url().includes('?guest')||!trial||!req.frame().url().startsWith(base)||Date.now()>=trial.expires)return await route.fulfill({status:401})
         return await route.fulfill(await handle(req,u.pathname.slice(7),u.searchParams))
       }
       if(!u.href.startsWith(base))return await route.abort()

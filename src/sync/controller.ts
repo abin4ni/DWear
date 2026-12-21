@@ -38,6 +38,7 @@ export function startSync(){
     if(!active())return
     const {state}=await snapshot(id)
     if(!active())return
+    if(state.migration?.paused){show("Sync needs attention","Import paused");return}
     if(state.legacy||state.conflict){
       show('Sync needs attention',state.legacy?'Local data awaiting migration':'Conflicting versions saved',state.last)
       return
@@ -54,6 +55,7 @@ export function startSync(){
       await synchronize(api)
       const result=await snapshot(id)
       if(!active())return
+      if(result.state.migration?.paused){show('Sync needs attention','Import paused');return}
       if(result.first){again=true;return}
       show('All changes synced',undefined,result.state.last)
       channel.postMessage('done')
@@ -66,6 +68,7 @@ export function startSync(){
       await openState(id,'readwrite',meta=>{
         if(meta.conflict)reason='Conflicting versions saved'
         else if(meta.legacy)reason='Local data awaiting migration'
+        if(meta.migration&&!meta.migration.finished)meta.migration.failure=reason
         meta.failures=retry?(force?1:(meta.failures??0)+1):4
         delay=meta.failures<4 ? 1000 * 2**(meta.failures-1) : 0
         meta.retryAt=Date.now()+delay
