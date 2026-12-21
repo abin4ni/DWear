@@ -72,6 +72,12 @@ export class Remote {
     ensure(rows.length<=1 && (!rows.length||rows[0].record_key===key))
     return rows[0] as Row|undefined
   }
+  // Indexed by (owner_id, updated_at, record_key). Include tombstones.
+  async latestGarment(){
+    const rows=await this.rows('garments','owner_id=eq.'+this.id+
+      '&select=owner_id,record_key,version,updated_at,deleted_at&order=updated_at.desc,record_key.desc&limit=1')
+    return rows[0] as Row|undefined
+  }
   async manifest(table:Table){
     // Revisit the small version index every round. A timestamp watermark alone
     // loses late commits. Never advance durable heads on a partial page.

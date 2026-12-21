@@ -37,6 +37,13 @@ export function mockCloud(){
       if(method!=='POST')assert.equal(q.get('owner_id'),'eq.'+id)
       if(method==='GET'){
         if(cloud.failReads-->0)return failure(503)
+        if(q.get('order')==='updated_at.desc,record_key.desc'){
+          assert.equal(table,'garments')
+          assert.equal(q.get('limit'),'1')
+          const latest=[...rows.entries()].filter(([k])=>k.startsWith(prefix))
+            .map(([,r])=>r).sort((a,b)=>b.updated_at.localeCompare(a.updated_at)||b.record_key.localeCompare(a.record_key))[0]
+          return {json:latest?[latest]:[]}
+        }
         if(q.has('select')){
           cloud.pages++
           assert.equal(q.get('order'),'record_key.asc')
@@ -66,7 +73,7 @@ export function mockCloud(){
         if(k.endsWith('_key'))assert.ok(rows.has(id+'/garments/'+v))
         if(k.endsWith('_image'))assert.ok(rows.has(id+'/images/'+v))
       }
-      const now='2026-12-21T01:23:00.000Z'
+      const now=cloud.liveClock?new Date().toISOString():'2026-12-21T01:23:00.000Z'
       const row={...current,...change,version:(current?.version??0)+1,updated_at:now,deleted_at:change.request_delete?now:null}
       if(row.deleted_at)row.payload={}
       if(['favorites','journal','garments'].includes(table))row.restore_version=null

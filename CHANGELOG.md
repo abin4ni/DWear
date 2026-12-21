@@ -1,5 +1,10 @@
 # DWear 版本紀錄
 
+## 0.5.1 · Live Cloud Sync Hotfix
+
+- 已同意同步的前景裝置每 2.5 秒查詢本人最新一筆衣物版本，含刪除標記。版本有變才喚醒既有同步引擎，回前景或連線恢復立即檢查。保留 Sync now，無需啟用 Supabase Realtime。
+- 登入後若顯示 Cloud Sync · Not enabled，請在每台裝置的 Data & Storage 分別確認啟用。既有本機資料仍須 Review import。
+
 ## V0.5.0-C.3 · Cloud Sync 啟用前驗收
 
 - 沿用 0.5.0-alpha.5。正式同步預設關閉。已同意的帳號載入本版關閉建置後改為暫停，保留待送資料、離線編輯和圖片，恢復須重新同意。未更動 UI、資料表或權限。

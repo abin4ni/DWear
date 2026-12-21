@@ -90,7 +90,92 @@ async function device(label,width,height,account=id,origin=site){
  }
  return {ctx,p,btn,click,settings,shot,toggle,add,loginAgain}
 }
+async function live(){
+ cloud.liveClock=true
+ cloud.delay=60
+ const open=async label=>{
+   const d=label==='A'?await device(label,1440,900):await device(label,390,844)
+   await d.settings()
+   await d.toggle('Enable Cloud Sync')
+   await d.settings()
+   await d.p.getByText(/All changes synced/).first().waitFor()
+   await d.click('Close')
+   return d
+ }
+ const a=await open('A'),b=await open('B')
+ const row=()=>[...cloud.rows.entries()].find(([k])=>k.includes('/garments/'))?.[1]
+ const measure=async (name,version,visible)=>{
+   const deadline=Date.now()+8000
+   while(row()?.version!==version&&Date.now()<deadline)await new Promise(r=>setTimeout(r,10))
+   assert.equal(row()?.version,version)
+   const start=Date.now()
+   await visible()
+   const ms=Date.now()-start
+   assert(ms<5000)
+   console.log('PASS MOCK',name,ms,'ms from garment commit')
+ }
+ const photo=(d,name)=>d.p.waitForFunction(n=>{
+   const img=document.querySelector('button[aria-pressed=true][aria-label="'+n+'"] img')
+   return img?.naturalWidth>0&&img.src.startsWith('blob:')
+ },name,{timeout:6000})
+ await a.add('Cotton')
+ await measure('create + decoded image',1,()=>photo(b,'Cotton'))
+ const downloads=cloud.downloads
+ await b.click('Edit clothing')
+ await b.p.getByLabel('Name',{exact:true}).fill('Linen')
+ await b.click('Save changes')
+ await measure('reverse edit',2,()=>photo(a,'Linen'))
+ assert.equal(cloud.downloads,downloads)
+ await a.click('Edit clothing')
+ await a.click('Delete piece')
+ await a.click('Delete')
+ await measure('online deletion',3,()=>b.btn('Linen').first().waitFor({state:'detached',timeout:4500}))
+ await b.p.evaluate(()=>{
+   window.visible=false
+   Object.defineProperty(document,'visibilityState',{get:()=>window.visible?'visible':'hidden'})
+   document.dispatchEvent(new Event('visibilitychange'))
+ })
+ const latest=()=>[...cloud.rows.entries()].find(([k,v])=>k.includes('/garments/')&&!v.deleted_at)?.[1]
+ const committed=async version=>{
+   const limit=Date.now()+7000
+   while(latest()?.version!==version&&Date.now()<limit)await new Promise(r=>setTimeout(r,20))
+   assert.equal(latest()?.version,version)
+ }
+ await a.add('New shirt')
+ await committed(1)
+ const resumed=Date.now()
+ await b.p.evaluate(()=>{window.visible=true;document.dispatchEvent(new Event('visibilitychange'))})
+ await photo(b,'New shirt')
+ assert(Date.now()-resumed<5000)
+ console.log('PASS MOCK foreground',Date.now()-resumed,'ms')
+ await b.ctx.setOffline(true)
+ await a.click('Edit clothing')
+ await a.p.getByLabel('Name',{exact:true}).fill('Final shirt')
+ await a.click('Save changes')
+ await committed(2)
+ const start=Date.now()
+ await b.ctx.setOffline(false)
+ await photo(b,'Final shirt')
+ assert(Date.now()-start<5000)
+ console.log('PASS MOCK reconnect',Date.now()-start,'ms')
+ const other=await device('other',390,844,randomUUID())
+ await other.settings()
+ assert(await other.btn('Enable Cloud Sync').isDisabled())
+ await other.ctx.close()
+ for(const d of [a,b]){
+   await d.settings()
+   await d.p.getByText(/All changes synced/).first().waitFor()
+ }
+ const pages=cloud.pages,images=cloud.downloads
+ await a.p.waitForTimeout(3200)
+ assert.equal(cloud.pages,pages)
+ assert.equal(cloud.downloads,images)
+ assert.equal(errors+cloud.faults.length,0)
+ pass('Account isolation, queues settled, no idle manifest or image downloads')
+}
 try{
+ if(process.argv.includes('--live'))await live()
+ else {
  const a=await device('desktop',1440,900)
  await a.settings()
  await a.shot('consent')
@@ -170,4 +255,5 @@ try{
  pass('Preview hostname ineligible')
  assert.equal(errors+cloud.faults.length,0)
  pass('No runtime, console, HTTP or unexpected route errors')
+ }
 }finally{await browser.close()}

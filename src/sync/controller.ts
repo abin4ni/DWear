@@ -35,9 +35,9 @@ export function startSync(){
     clearTimeout(timer)
     timer=window.setTimeout(()=>void run(),ms)
   }
-  async function locked(force:boolean){
+  async function locked(force:boolean,probe:boolean){
     if(!active())return
-    const {state}=await snapshot(id)
+    const {state,first}=await snapshot(id)
     if(!active())return
     if(state.migration?.paused){show("Sync needs attention","Import paused");return}
     if(state.legacy||state.conflict){
@@ -51,8 +51,12 @@ export function startSync(){
       schedule(state.retryAt-Date.now())
       return
     }
-    show('Syncing…',undefined,state.last)
     try{
+      if(probe&&!first){
+        const latest=await api.latestGarment()
+        if(!active()||!latest||state.heads['garments/'+latest.record_key]?.version===latest.version)return
+      }
+      show('Syncing…',undefined,state.last)
       await synchronize(api)
       const result=await snapshot(id)
       if(!active())return
@@ -78,14 +82,15 @@ export function startSync(){
       else {show('Sync needs attention',reason);channel.postMessage('attention')}
     }
   }
-  async function run(force=false){
+  async function run(force=false,probe=false){
     if(!active())return
-    if(running){again=true;return}
+    if(running){if(!probe)again=true;return}
     running=true
     clearTimeout(timer)
     try{
       if(!navigator.locks)throw new Error('Web Locks unavailable')
-      await navigator.locks.request(name,{signal:sessionSignal},()=>locked(force))
+      if(probe)await navigator.locks.request(name,{ifAvailable:true},lock=>lock?locked(false,true):undefined)
+      else await navigator.locks.request(name,{signal:sessionSignal},()=>locked(force,false))
     }catch{show('Sync needs attention','Local storage or lock unavailable')}
     finally{
       running=false
@@ -99,14 +104,19 @@ export function startSync(){
     show('Changes pending')
     schedule(300)
   }
-  const online=()=>void run()
+  const online=()=>void run(true)
   const foreground=()=>{
-    if(document.visibilityState==='visible' && navigator.onLine && !running &&
-       Date.now()-(view.last??0)>30000)schedule(350)
+    if(document.visibilityState==='visible' && navigator.onLine)schedule(0)
   }
+  // A probe is only a wake-up hint. The engine still validates every version.
+  const watch=import.meta.env.DWEAR_CLOUD_SYNC?window.setInterval(()=>{
+    if(active()&&!running&&document.visibilityState==='visible'&&navigator.onLine&&
+       view.phase==='All changes synced')void run(false,true)
+  },2500):undefined
   const offline=()=>{clearTimeout(timer);show('Offline · Saved locally')}
   const stop=()=>{
     live=false
+    clearInterval(watch)
     clearTimeout(timer)
     channel.close()
     window.removeEventListener(wake,queued)
