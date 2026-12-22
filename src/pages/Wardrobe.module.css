@@ -112,3 +112,5 @@
   .caption { padding-block: 0; }
   .caption small { margin: 1px 0 4px; }
 }
+
+.focus .manage { display:block; margin-top:6px; min-height:44px; color:var(--secondary); text-decoration:underline; text-underline-offset:4px; }

@@ -1,5 +1,13 @@
 # DWear 版本紀錄
 
+## V0.6-C.1 · The Daily Edit & Smart Styling Experience（開發分支）
+
+- Today 改為單套穿搭主視覺，提供單品聚焦、同類替換、真實色票與搭配提示。Explore more looks 最多列出三套不同候選。
+- Wardrobe 的 Style this piece 支援上衣、下身、外套與鞋子。候選與鎖定依帳號、來源及本地日期保留，失效時提供復原操作。
+- Random 等待圖片解碼後，僅對變動單品執行 Anime.js 過場，支援中斷與減少動態效果。
+- 既有收藏精確載入，Wear today 經確認後才寫入 Journal。當日已記錄穿搭與瀏覽候選分開顯示。
+- 限本機驗收，未變更雲端、資料格式、正式設定或版本依賴。
+
 ## V0.6-B.1 · Personal Showroom & Anime.js Rack Engine（開發分支）
 
 - Wardrobe 改用固定下弧衣桿、夾式衣架與鞋類托架，移除該頁 Daily Pick，保留 Today。

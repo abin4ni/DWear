@@ -1,18 +1,4 @@
-.pick {
-  position: absolute; top: 16%; bottom: 14%; width: 18%; display: flex;
-  flex-direction: column; align-items: center; justify-content: space-between;
-}
-.pick[data-side="0"] { left: 1%; }
-.pick[data-side="1"] { right: 1%; }
-.coat { display:block; margin-top: 6px; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--secondary); }
-.view { height: 71%; width: 86%; margin-bottom: 8%; transition: transform .35s var(--ease); }
-.pick::before {
-  content: ''; position: absolute; width: 55%; height: 46%; top: 21%; right: 0;
-  border-radius: 50%; border-right: 1px solid var(--line); pointer-events: none;
-  clip-path: inset(0 0 0 64%);
-}
-.pick[data-side="1"]::before { left: 0; transform: scaleX(-1); }
-@media (hover: hover) { .view:hover { transform: translateY(-5px); } }
-@media (max-width: 950px) and (orientation: portrait), (max-width: 740px), (max-height: 475px) {
-  .pick { display: none; }
-}
+.pick { text-align:left; font-size:14px; line-height:1.5; overflow-wrap:anywhere; }
+.pick span { display:flex; gap:4px; background:var(--line-subtle); padding:16px; margin-bottom:10px; }
+.pick:hover span { background:var(--stage); }
+.pick img { min-width:0; flex:1; object-fit:contain; height:clamp(100px,14vw,180px); }

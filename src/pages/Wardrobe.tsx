@@ -16,6 +16,7 @@ type Props = Omit<CollectionProps, 'pool' | 'styling'> & {
   selection: Selection
   onChange: (selection: Selection) => void
   edit: (piece: Piece) => void
+  stylePiece: (id: string, source: CollectionProps['source']) => void
 }
 
 function FiltersDialog({selection, apply, close}: {
@@ -38,8 +39,8 @@ function FiltersDialog({selection, apply, close}: {
   </Dialog>
 }
 
-function GarmentFocus({piece, entries, close, edit}: {
-  piece: Piece; entries: Entry[]; close: () => void; edit: () => void
+function GarmentFocus({piece, entries, close, edit, stylePiece}: {
+  piece: Piece; entries: Entry[]; close: () => void; edit: () => void; stylePiece: () => void
 }) {
   const dates = entries.filter(e => e.source === (piece.demo ? 'demo' : 'personal') &&
     piecesOf(e.outfit).some(p => p.id === piece.id)).map(e => e.date).sort()
@@ -52,7 +53,9 @@ function GarmentFocus({piece, entries, close, edit}: {
         <p>{[piece.subcategory,piece.color,...piece.tags].filter(Boolean).join(' · ')}</p>
         <p>{dates.length ? 'Worn ' + dates.length + (dates.length === 1 ? ' time' : ' times') +
           ' · Last worn ' + formatDate(dates.at(-1)!) : 'Never worn'}</p>
-        {!piece.demo && <button className={styles.primary} onClick={edit}>Edit / Delete</button>}
+        {piece.status === 'Available' ? <button className={styles.primary} onClick={stylePiece}>Style this piece</button>
+          : <p>Finish laundry before styling this piece.</p>}
+        {!piece.demo && <button className={styles.manage} onClick={edit}>Edit / Delete</button>}
       </div>
     </div>
   </Dialog>
@@ -90,7 +93,7 @@ function Grid({items, current, open}: {items: Piece[]; current: Piece; open: (p:
   </div>
 }
 
-export function Wardrobe({ selection, pieces, entries, edit, onChange, onAdd, source, change, loading, error, retry }: Props) {
+export function Wardrobe({ selection, pieces, entries, edit, stylePiece, onChange, onAdd, source, change, loading, error, retry }: Props) {
   const {category, id, query, status, alphabetical} = selection
   const [mode, setMode] = useState<'Rack' | 'Grid'>('Rack')
   const [filters, setFilters] = useState(false)
@@ -166,6 +169,6 @@ export function Wardrobe({ selection, pieces, entries, edit, onChange, onAdd, so
     </>}
     {filters && <FiltersDialog selection={selection} apply={onChange} close={() => setFilters(false)}/>}
     {!error && detail && piece?.id === detail && <GarmentFocus piece={piece} entries={entries}
-      close={closeDetail} edit={() => {closeDetail(); edit(piece)}}/>}
+      close={closeDetail} stylePiece={() => {closeDetail(); stylePiece(piece.id, source)}} edit={() => {closeDetail(); edit(piece)}}/>}
   </main>
 }

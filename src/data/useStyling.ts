@@ -1,82 +1,133 @@
+import { useEffect, useMemo, useState } from 'react'
 import { scoped } from '../auth/session'
-import { useEffect, useState } from 'react'
-import { canShuffle, changePiece, ids, initialLook, resolveLook, same, type Look, type LookIds, type Pool, type Slot } from './wardrobe'
-import { layer, recommend } from './styling'
+import { localDay, parts } from './history'
+import { ids, initialLook, resolveLook, same, type Look, type LookIds, type Piece, type Pool } from './wardrobe'
+import { recommend } from './styling'
 import type { Weather } from '../weather/useWeather'
+import type { Collection } from '../components/Source'
 
-type Choice = { key: string; ref: LookIds; exact?: boolean }
-function remembered(key: string, storage: string): Choice | undefined {
+export type Part = keyof Look
+type Pins = Partial<LookIds>
+type Choice = {
+  date: string
+  ref?: LookIds
+  legacyTop?: true
+  pins: Pins
+  origin: 'suggested' | 'favorite' | 'specified' | 'edited'
+}
+const slotFor = { Tops:'top', Bottoms:'bottom', Outerwear:'outerwear', Shoes:'shoes' } as const
+
+function restore(key: string, date: string): Choice {
   try {
-    const saved = JSON.parse(localStorage.getItem(storage) || 'null')
-    if (saved?.key === key) return saved
-  } catch { /* Browsing works without persistence. */ }
+    const saved = JSON.parse(localStorage.getItem(key) || 'null')
+    const validIds = (value: unknown) => !!value && typeof value === 'object' && !Array.isArray(value) &&
+      Object.entries(value).every(([key,id]) => parts.includes(key as Part) && typeof id === 'string' && id.length > 0)
+    if (saved?.date === date && validIds(saved.pins) &&
+        (!saved.ref || (validIds(saved.ref) && saved.ref.top && saved.ref.bottom)) &&
+        ['suggested','favorite','specified','edited'].includes(saved.origin)) {
+      return {date,ref:saved.ref,pins:saved.pins,origin:saved.origin,legacyTop:saved.legacyTop === true ? true : undefined}
+    }
+  } catch { /* Session state still works without storage. */ }
+  return { date, pins:{}, origin:'suggested' }
 }
 
-export function useStyling(pool: Pool, source: string, weather: Weather, onToday: boolean) {
-  const { climate, date, settings } = weather
-  const storage = scoped('dwear.today.' + source)
-  const key = JSON.stringify([source,date,climate,settings.mode,settings.auto?.place])
-  const [active, setActive] = useState<Choice>()
-  const [sides, setSides] = useState<(Choice | undefined)[]>([])
-  const [locks, setLocks] = useState<Slot[]>([])
-  const [priority, setPriority] = useState(0)
-  useEffect(() => { if (!onToday) setLocks([]) }, [onToday])
-  const stored = active?.key === key ? active : climate ? remembered(key, storage) : undefined
-  const old = resolveLook(pool, active?.ref, false)
-  const base = locks.length && active?.key !== key ? undefined : resolveLook(pool, stored?.ref, !!stored?.exact)
-  const initial = base ?? (climate || locks.length ? recommend(pool, climate, old, locks) : initialLook(pool,2))
-  const look = base && stored?.exact ? base : initial && layer(pool,{ ...initial, shoes: initial.shoes ?? pool.shoes[0] },climate)
-  const ref = look && ids(look)
-  useEffect(() => {
-    if (!ref || !onToday) return
-    const next = { key, ref, exact: base && stored?.exact ? true : undefined }
-    if (active?.key !== key || !same(active.ref, ref)) setActive(next)
-    if (climate) {
-      try { localStorage.setItem(storage, JSON.stringify(next)) } catch { /* session only */ }
+// Constrain the input, preserving the original temperature weights and ranking.
+function constrained(pool: Pool, pins: Pins) {
+  const result = {...pool}
+  for (const slot of parts) {
+    if (!pins[slot]) continue
+    result[slot] = pool[slot].filter(p => p.id === pins[slot])
+    if (!result[slot].length) return
+  }
+  return result
+}
+
+export function useStyling(pool: Pool, source: Collection, weather: Weather, onToday: boolean) {
+  const date = localDay()
+  const storage = scoped('dwear.daily.v1.' + source)
+  const low = weather.climate?.low, high = weather.climate?.high
+  const climate = useMemo(() => low == null || high == null ? undefined : {low,high}, [low,high])
+  const [active,setActive] = useState<{key:string; value:Choice}>()
+  const stored = useMemo(() => restore(storage,date), [storage,date])
+  const choice = active?.key === storage && active.value.date === date ? active.value : stored
+  const {pins,ref,origin,legacyTop} = choice
+  const limited = useMemo(() => constrained(pool,pins),[pool,pins])
+  const look = useMemo(() => {
+    if (ref) {
+      const resolved = resolveLook(pool,ref,!!legacyTop)
+      return resolved && parts.every(s => !pins[s] || pins[s] === resolved[s]?.id) ? resolved : undefined
     }
-  }, [key, onToday, ref?.top, ref?.bottom, ref?.outerwear, ref?.shoes])
-  function reset() { setLocks([]); setActive(undefined); setSides([]) }
-  function choose(next: Look) {
-    const chosen = { ...next }
-    if (look) for (const slot of locks) chosen[slot] = look[slot]
-    setActive({ key, ref: ids(layer(pool,chosen,climate)) })
+    if (!limited) return
+    if (!climate && !Object.keys(pins).length) return initialLook(pool,2)
+    const next = recommend(limited,climate)
+    if (next && pins.outerwear) next.outerwear = limited.outerwear[0]
+    return next
+  }, [pool,limited,climate,ref,pins,legacyTop])
+  const locks = parts.filter(k => pins[k])
+  const invalid = (!look && !!ref) || !limited
+  function save(value: Choice) { setActive({key:storage,value}) }
+  useEffect(() => {
+    if (!onToday) return
+    if (look && !ref) {
+      save({...choice,ref:ids(look)})
+      return
+    }
+    if (choice !== active?.value) save(choice)
+    try { localStorage.setItem(storage,JSON.stringify(choice)) } catch { /* session only */ }
+  }, [choice,storage,onToday,look])
+
+  // Only a recalled old look may use a jacket as a top. A later recategorization invalidates normal looks.
+  function reference(next: Look) {
+    return {ref:ids(next),legacyTop:next.top.category === 'Outerwear' ? true as const : undefined}
+  }
+  function choose(next: Look, kind: Choice['origin'] = 'suggested') {
+    if (parts.some(k => pins[k] && next[k]?.id !== pins[k])) return
+    save({date,...reference(next),pins,origin:kind})
   }
   function recall(next: Look) {
-    setLocks([])
-    setActive({key, ref: ids(next), exact:true})
+    save({date,...reference(next),pins:{},origin:'favorite'})
   }
-  function forget(id: string) {
-    if (active && Object.values(active.ref).includes(id)) setActive(undefined)
+  function specify(piece: Piece) {
+    const slot = slotFor[piece.category]
+    const next = {...pins,[slot]:piece.id}
+    // A historical jacket in the top slot cannot double as an outer layer.
+    if (slot === 'outerwear' && look?.top.category === 'Outerwear') delete next.top
+    save({date,pins:next,origin:'specified'})
   }
-  const picks: (Look | undefined)[] = []
-  const used: Look[] = onToday && look ? [look] : []
-  for (const i of [priority,1-priority]) {
-    const saved = sides[i]
-    const wanted = saved?.key === key ? resolveLook(pool,saved.ref,false) : !climate ? initialLook(pool,i) : undefined
-    const candidate = wanted && layer(pool,wanted,climate)
-    const pick = candidate && !used.some(l => same(ids(l),ids(candidate))) ? candidate :
-      recommend(pool,climate,undefined,[],used)
-    if (pick && !used.some(l => same(ids(l),ids(pick)))) {
-      picks[i] = pick
-      used.push(pick)
-    }
+  function toggle(slot: Part) {
+    if (!look?.[slot]) return
+    const next = {...pins}
+    if (next[slot]) delete next[slot]
+    else next[slot] = look[slot].id
+    save({date,...reference(look),pins:next,origin:'edited'})
   }
-  function randomPick(i: number) {
-    const next = recommend(pool,climate,picks[i],[],used,true,onToday)
+  function replace(slot: Part, piece: Piece) {
+    if (!look || pins[slot] || !pool[slot].includes(piece)) return
+    choose({...look,[slot]:piece},'edited')
+  }
+  function suggest(avoid: Look[], random: boolean) {
+    if (!limited || !look) return
+    const next = recommend(limited,climate,look,[],avoid,random)
     if (!next) return
-    const copy = picks.map(p => p && { key, ref: ids(p) })
-    copy[i] = { key, ref: ids(next) }
-    setSides(copy)
-    setPriority(i)
+    if (pins.outerwear) next.outerwear = limited.outerwear[0]
+    if (!avoid.some(other => same(ids(next),ids(other)))) return next
   }
-  const canRandom = !!look && !!pool.top.length && !(locks.includes('top') && look.top.category !== 'Tops') && (!locks.length || canShuffle(pool,locks))
-  function random() {
-    const next = recommend(pool,climate,look,locks,used,true)
-    if (next && canRandom) choose(next)
+  function explore() {
+    const list: Look[] = []
+    if (look) for (let i=0;i<3;i++) {
+      const next = suggest([look,...list],false)
+      if (!next) break
+      list.push(next)
+    }
+    return list
   }
-  return { look, recall, choose, reset, forget, picks, randomPick, random, locks, canRandom, canRandomPick: !onToday || used.length > 2,
-    toggle: (slot: Slot) => setLocks(locks.includes(slot) ? locks.filter(s => s !== slot) : [...locks,slot]),
-    step: (slot: Slot, delta: number) => { if (look) choose(changePiece(pool,look,slot,delta)) },
+  function reset() { save({date,pins:{},origin:'suggested'}) }
+  function repair() {
+    const remaining = {...pins}
+    for (const k of parts) if (!pool[k].some(p => p.id === pins[k])) delete remaining[k]
+    save({date,pins:remaining,origin:'suggested'})
   }
+  return {date, look, locks, pins, origin, invalid, toggle, choose, recall, specify, replace, reset, repair,
+    explore, random: () => look && suggest([look],true)}
 }
 export type Styling = ReturnType<typeof useStyling>

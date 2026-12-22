@@ -33,6 +33,13 @@ export function layer(pool: Pool, look: Look, r?: Range) {
     pool.outerwear.slice().sort((a,b) => score(b,target) - score(a,target))[0]
   return { ...look, outerwear }
 }
+export function weatherMismatch(look: Look, r: Range) {
+  const { target, sleeve } = band(r.high)
+  const coat = coatTarget(r)
+  return score(look.top,target,sleeve) < 6 || score(look.bottom,target) < 6 ||
+    (look.outerwear ? coat == null || score(look.outerwear,coat) < 6 : coat != null && look.top.category !== 'Outerwear')
+}
+
 export function advice(look: Look, r: Range, locks: Slot[]) {
   const { target, sleeve, text } = band(r.high)
   if (locks.some(slot => score(look[slot], target, slot === 'top' ? sleeve : undefined) < 6 ||

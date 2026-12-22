@@ -283,15 +283,23 @@ async function longList(){
   await page.reload()
   await at('Today')
   if(await source.inputValue()!=='demo')await source.selectOption('demo')
+  const step=async slot=>{
+    await page.locator('[data-part='+slot+']').click()
+    const choices=page.locator('dialog button:has(img)')
+    const current=await page.locator('[data-part='+slot+'] img').getAttribute('alt')
+    const next=(await choices.allTextContents()).concat(current).sort()
+    await click(next[(next.indexOf(current)+1)%next.length])
+    await closed()
+  }
   for(let i=0;i<5;i++){
     for(let j=0;j<3;j++){
       if(await button('Favorite outfit').getAttribute('aria-pressed')==='false'){
         await click('Favorite outfit')
         await page.locator('[aria-label="Favorite outfit"][aria-pressed=true]').waitFor()
       }
-      await click('Next bottom')
+      await step('bottom')
     }
-    await click('Next top')
+    await step('top')
   }
   await go('Collection')
   await shot('390-Saved')

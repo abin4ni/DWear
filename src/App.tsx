@@ -1,9 +1,9 @@
-import { scoped, initialNotice, queueEnabled } from './auth/session'
+import { sessionSignal, scoped, initialNotice, queueEnabled } from './auth/session'
 import { refresh } from './sync/queue'
 import { savePreference } from './sync/db'
 import { preferenceFailed, startSync } from './sync/controller'
 import { Login } from './components/Account'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useWeather } from './weather/useWeather'
 import { useStyling } from './data/useStyling'
 import { demoPieces, ids, makePool, resolveLook, same, type Look, type Piece } from './data/wardrobe'
@@ -59,7 +59,7 @@ export function App() {
   const [added, setAdded] = useState<Piece>()
   const stars = personal.favorites.filter(f=>f.source===source).sort((a,b)=>b.date.localeCompare(a.date))
   const pieces = source === 'demo' ? demoPieces : personal.items
-  const pool = makePool(pieces)
+  const pool = useMemo(() => makePool(pieces), [pieces])
   const styling = useStyling(pool, source, weather, page === 'Today')
   const { look } = styling
   const favorites = stars.map(f => resolveLook(pool, f.ref)).filter((l): l is Look => !!l)
@@ -110,7 +110,6 @@ export function App() {
     if (next === source) return
     setSource(next)
     setSelection({ category: 'All' })
-    styling.reset()
     if(queueEnabled())void savePreference(preference,next).catch(preferenceFailed)
     else try { localStorage.setItem(scoped(preference), next) } catch { /* Browsing still works without preferences. */ }
   }
@@ -131,8 +130,16 @@ export function App() {
       show('edit')
     }
   }
-  function forget(id: string) {
-    styling.forget(id)
+  function stylePiece(id: string, from: Collection) {
+    // Consume the request in the current owner document. Never put garment IDs in a URL.
+    if (sessionSignal.aborted || from !== source) return
+    const piece = pieces.find(p => p.id === id && p.demo === (from === 'demo'))
+    if (!piece || piece.status !== 'Available') {
+      setMessage('This piece is unavailable. Check your wardrobe.')
+      return
+    }
+    styling.specify(piece)
+    location.hash = hashFor('Today')
   }
   useEffect(() => {
     // Leave an open editor mounted during browser back/forward navigation.
@@ -156,8 +163,8 @@ export function App() {
   }
   return <>
     <AppShell page={page} open={open}>
-      {page === 'Wardrobe' && <Wardrobe key={source} {...controls} pieces={pieces} selection={selection} onChange={setSelection} edit={edit} entries={personal.journal}/>}
-      {page === 'Today' && <Today key={source} {...controls} look={look} weather={weather} saved={saved}
+      {page === 'Wardrobe' && <Wardrobe key={source} {...controls} pieces={pieces} selection={selection} onChange={setSelection} edit={edit} stylePiece={stylePiece} entries={personal.journal}/>}
+      {page === 'Today' && <Today key={source} {...controls} view={focus} chosen={personal.journal.find(e=>e.date===styling.date)} weather={weather} saved={saved}
         pending={saving || personal.loading || !!personal.error}
         onWear={() => {
           if(look) setWear(snapshot(localDay(),look,weather.settings.mode==='Manual'||weather.current?weather.settings:null))
@@ -174,7 +181,7 @@ export function App() {
         error={personal.error} retry={personal.retry} loading={personal.loading}/>}
     </AppShell>
     {wear && <RecordEditor wear entry={wear} previous={personal.journal.find(e=>e.date===wear.date)} pieces={pieces}
-      close={()=>setWear(undefined)} save={async (previous,next)=>{ await personal.log(previous,next); setMessage('Saved to Journal.') }}/>}
+      close={()=>setWear(undefined)} save={async (previous,next)=>{ await personal.log(previous,next); setMessage('Saved locally to Journal.') }}/>}
     {added && !message && <div role="status" className={styles.toast}>
       Saved locally to My Wardrobe. <button onClick={() => {
         switchTo('personal')
@@ -187,7 +194,6 @@ export function App() {
       category={selection.category === 'All' ? 'Tops' : selection.category}
       save={async (details, photos) => {
         const item = await personal.save(details, editing, photos)
-        if (editing && (item.status === 'Laundry' || item.category !== editing.category)) forget(item.id)
         if (!editing && page === 'Wardrobe') {
           switchTo('personal')
           setSelection({ category: 'All', id: item.id })
@@ -201,7 +207,6 @@ export function App() {
       remove={async () => {
         if (!editing) return
         await personal.remove(editing)
-        forget(editing.id)
         close()
       }}/> : panel && <Panel key={panel} name={panel} pieces={pieces} source={source} show={open}
         close={close} unavailable={stars.length-favorites.length} favorites={favorites} choose={i => choose(favorites[i])} select={focus}/>}
