@@ -10,12 +10,12 @@ function Rail() {
     <svg data-rail="" className={styles.rail} aria-hidden="true" fill="none">
       <defs>
         <linearGradient id="steel" x1="0" x2="0" y1="0" y2="1">
-          <stop stopColor="#827d73"/><stop offset=".48" stopColor="#bbb7ae"/><stop offset="1" stopColor="#928d81"/>
+          <stop stopColor="#7c776e"/><stop offset=".32" stopColor="#a9a49a"/><stop offset=".52" stopColor="#b9b4aa"/><stop offset=".78" stopColor="#948f85"/><stop offset="1" stopColor="#726d64"/>
         </linearGradient>
       </defs>
-      <path stroke="var(--line)" strokeWidth="9" transform="translate(0 2)"/>
+      <path stroke="rgb(56 52 44 / 14%)" strokeWidth="9" transform="translate(0 2)"/>
       <path stroke="url(#steel)" strokeWidth="8"/>
-      <path stroke="var(--paper-white)" strokeWidth="1.6" opacity=".8" transform="translate(0 -2)"/>
+      <path stroke="var(--paper-white)" strokeWidth="1.4" opacity=".42" transform="translate(0 -2)"/>
     </svg>
     <i className={styles.socket}/><i className={styles.socket}/>
   </>
@@ -23,11 +23,11 @@ function Rail() {
 
 function Hanger({ clips }: { clips: boolean }) {
   return <svg data-hook="" viewBox="-60 0 120 34" className={styles.hanger} aria-hidden="true">
-    <path d="M-6 8 Q-6 0 0 0 C9 0 8 10 3 13 Q0 15 0 18 V23" stroke="#615e56" strokeWidth="1.9" fill="none"/>
+    <path d="M-6 8 Q-6 0 0 0 C9 0 8 10 3 13 Q0 15 0 18 V23" stroke="#5c5850" strokeWidth="1.9" fill="none"/>
     {clips ? <>
-      <path d="M-55 22 H55" stroke="#82796d" strokeWidth="4"/>
-      <path d="M-37 20 V31 M37 20 V31" stroke="#71695f" strokeWidth="7"/>
-    </> : <path d="M-59 33 Q-58 29 -52 28 L-7 19 Q0 17 7 19 L52 28 Q58 29 59 33 L0 24Z" fill="#a68a6b"/>}
+      <path d="M-55 22 H55" stroke="#756d63" strokeWidth="4"/>
+      <path d="M-37 20 V31 M37 20 V31" stroke="#5b544c" strokeWidth="7"/>
+    </> : <path d="M-59 33 Q-58 29 -52 28 L-7 19 Q0 17 7 19 L52 28 Q58 29 59 33 L0 24Z" fill="#9b8166"/>}
   </svg>
 }
 
