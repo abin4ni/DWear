@@ -13,7 +13,7 @@ type Choice = {
   ref?: LookIds
   legacyTop?: true
   pins: Pins
-  origin: 'suggested' | 'favorite' | 'specified' | 'edited'
+  origin: 'suggested' | 'favorite' | 'journal' | 'specified' | 'edited'
 }
 const slotFor = { Tops:'top', Bottoms:'bottom', Outerwear:'outerwear', Shoes:'shoes' } as const
 
@@ -24,7 +24,7 @@ function restore(key: string, date: string): Choice {
       Object.entries(value).every(([key,id]) => parts.includes(key as Part) && typeof id === 'string' && id.length > 0)
     if (saved?.date === date && validIds(saved.pins) &&
         (!saved.ref || (validIds(saved.ref) && saved.ref.top && saved.ref.bottom)) &&
-        ['suggested','favorite','specified','edited'].includes(saved.origin)) {
+        ['suggested','favorite','journal','specified','edited'].includes(saved.origin)) {
       return {date,ref:saved.ref,pins:saved.pins,origin:saved.origin,legacyTop:saved.legacyTop === true ? true : undefined}
     }
   } catch { /* Session state still works without storage. */ }
@@ -84,8 +84,8 @@ export function useStyling(pool: Pool, source: Collection, weather: Weather, onT
     if (parts.some(k => pins[k] && next[k]?.id !== pins[k])) return
     save({date,...reference(next),pins,origin:kind})
   }
-  function recall(next: Look) {
-    save({date,...reference(next),pins:{},origin:'favorite'})
+  function recall(next: Look, origin: 'favorite' | 'journal' = 'favorite') {
+    save({date,...reference(next),pins:{},origin})
   }
   function specify(piece: Piece) {
     const slot = slotFor[piece.category]

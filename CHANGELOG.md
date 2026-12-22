@@ -1,5 +1,11 @@
 # DWear 版本紀錄
 
+## V0.6-D.2 · The Daily Archive（開發分支）
+
+- Journal 的 Calendar、Stories 與 Insights 共用當地月份及日期。歷史縮圖、詳情與色彩使用原紀錄快照。
+- Wear again 依來源與目前可用 ID 精確載入 Today，缺件或待洗時保留歷史並阻擋重穿。
+- 月報與全期間統計涵蓋穿著日、使用件數、目前衣櫥使用率、單品排行、色彩與重新探索。未更動儲存與同步格式。
+
 ## V0.6-D.1 · The Personal Lookbook（開發分支）
 
 - Collection 以 Lookbook 和 Grid 共用既有收藏，依日期與穩定鍵選出有效精選。

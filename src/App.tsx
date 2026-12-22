@@ -118,6 +118,14 @@ export function App() {
     close()
     location.hash = hashFor('Today')
   }
+  function wearAgain(entry: Entry) {
+    if (sessionSignal.aborted || personal.loading || personal.error || source !== entry.source ||
+        !personal.journal.includes(entry)) return
+    const current = resolveLook(pool, ids(entry.outfit), entry.outfit.top.category === 'Outerwear')
+    if (!current) return
+    styling.recall(current, 'journal')
+    location.hash = hashFor('Today')
+  }
   function focus(piece: Piece) {
     setSelection({ category: 'All', id: piece.id })
     close()
@@ -179,6 +187,12 @@ export function App() {
         choose={choose} remove={f=>void star(f,true)} busy={saving}
         error={personal.error} retry={personal.retry} loading={personal.loading}/>}
       {page === 'Journal' && <Journal items={personal.items} entries={personal.journal} log={personal.log}
+        source={source} switchTo={switchTo} wearAgain={wearAgain} locked={!!styling.locks.length}
+        view={(piece,from)=>{
+          if (sessionSignal.aborted || personal.loading || personal.error) return
+          const current=(from==='demo'?demoPieces:personal.items).find(p=>p.id===piece.id && p.demo===(from==='demo'))
+          if(current){ switchTo(from); focus(current) }
+        }}
         error={personal.error} retry={personal.retry} loading={personal.loading}/>}
     </AppShell>
     {wear && <RecordEditor wear entry={wear} previous={personal.journal.find(e=>e.date===wear.date)} pieces={pieces}

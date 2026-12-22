@@ -80,7 +80,7 @@ async function favorites() {
   await page.getByText('Tap the heart').waitFor()
   await go('Journal')
   await click('Insights')
-  await click('Journal')
+  await click('Calendar')
   await button('Edit entry').waitFor()
   pass('favorite persisted, reload, recall, empty, source isolation, removal, journal and Insights')
 }

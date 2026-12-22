@@ -28,7 +28,7 @@ function Details({look,styling,weather}: {look:Look; styling:Styling; weather:We
     {!!colors.length && <div className={styles.palette} aria-label="Outfit palette">
       {colors.map(c=><i key={c} style={{backgroundColor:swatches.get(c)}} title={c}/>)}<span>{colors.join(' · ')}</span>
     </div>}
-    <p>{origin==='favorite' ? 'Loaded from Favorites. ' : origin==='edited' ? 'Your selection. ' : ''}
+    <p>{origin==='favorite' ? 'Loaded from Favorites. ' : origin==='journal' ? 'Loaded from Journal. ' : origin==='edited' ? 'Your selection. ' : ''}
       {locks.length ? 'Locked · '+locks.map(k=>look[k]?.name).join(', ') : look.top.warmth+' weight'+
         (sleeve==='Unspecified'||sleeve==='N/A'?'':' · '+sleeve+' sleeves')}
     </p>
