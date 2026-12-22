@@ -1,31 +1,47 @@
 .gallery {
-  width:100%; height:100%; position:relative; isolation:isolate;
-  background:radial-gradient(ellipse 65% 62% at 46% 38%,var(--paper-white),transparent),
-    linear-gradient(125deg,var(--stage),var(--paper) 58%,var(--stage));
+  width: 100%; height: 100%; position: relative; isolation: isolate; border-radius: 12px;
+  background: radial-gradient(ellipse 68% 64% at 48% 42%, rgb(255 254 250 / 74%) 0%, rgb(233 229 219 / 32%) 62%, transparent 100%);
 }
 .gallery::after {
-  content:''; position:absolute; inset:auto 22% 1%; height:7%; z-index:-1;
-  background:radial-gradient(ellipse,var(--line),transparent 68%);
+  content: ''; position: absolute; inset: auto 20% 2%; height: 6%; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, rgb(37 37 36 / 11%) 0%, rgb(37 37 36 / 4%) 48%, transparent 74%);
 }
-.slot { position:absolute; }
-.slot[data-slot=top] { top:4%; left:24%; width:52%; height:41%; z-index:2; }
-.slot[data-slot=bottom] { top:42%; left:25%; width:50%; height:51%; }
-.slot[data-slot=shoes] { bottom:5%; right:7%; width:28%; height:18%; z-index:3; }
-.slot[data-slot=outerwear] { top:15%; left:2%; width:28%; height:38%; z-index:3; }
-.piece { position:absolute; inset:0; width:100%; height:100%; }
-.piece[data-change=in] { opacity:0; pointer-events:none; }
-.piece img { width:100%; height:100%; object-fit:contain; filter:drop-shadow(1px 5px 5px rgb(37 37 36 / 12%)); }
-.slot[data-slot=top] img { object-position:center bottom; }
-.slot[data-slot=bottom] img { object-position:center top; }
-.pin { position:absolute; width:44px; height:44px; top:12%; right:-20px; display:grid; place-items:center; border-radius:50%; color:var(--secondary); }
-.pin::before { content:''; position:absolute; width:32px; height:32px; background:var(--surface); border:1px solid var(--line-subtle); border-radius:inherit; }
-.pin svg { position:relative; }
-.pin[aria-pressed=true] { color:var(--on-ink); }
-.pin[aria-pressed=true]::before { background:var(--ink); }
-.pin:hover::before { border-color:var(--ink); }
-.slot[data-slot=outerwear] .pin { top:-34px; left:0; }
-.slot[data-slot=shoes] .pin { top:-33px; right:-8px; }
-@media(max-width:899px) {
-  .slot[data-slot=shoes] .pin { right:-14px; }
-  .slot[data-slot=outerwear] .pin { top:-26px; }
+.slot { position: absolute; }
+.slot[data-slot=top] { top: 5%; left: 24%; width: 52%; height: 40%; z-index: 2; }
+.slot[data-slot=bottom] { top: 43%; left: 25%; width: 50%; height: 50%; }
+.slot[data-slot=shoes] { bottom: 5%; right: 6%; width: 27%; height: 18%; z-index: 3; }
+.slot[data-slot=outerwear] { top: 16%; left: 3%; width: 27%; height: 37%; z-index: 3; }
+.piece { position: absolute; inset: 0; width: 100%; height: 100%; }
+.piece[data-change=in] { opacity: 0; pointer-events: none; }
+.piece img {
+  width: 100%; height: 100%; object-fit: contain;
+  filter: drop-shadow(0 6px 8px rgb(37 37 36 / 11%));
+}
+.slot[data-slot=top] img { object-position: center bottom; }
+.slot[data-slot=bottom] img { object-position: center top; }
+.pin {
+  position: absolute; width: 44px; height: 44px; top: 12%; right: -20px;
+  display: grid; place-items: center; border-radius: 50%;
+  color: var(--secondary);
+  transition: color .18s var(--ease);
+}
+.pin::before {
+  content: ''; position: absolute; width: 30px; height: 30px;
+  background: rgb(255 254 250 / 72%); border: 1px solid var(--line-subtle);
+  border-radius: inherit;
+  transition: background .18s var(--ease), border-color .18s var(--ease), box-shadow .18s var(--ease);
+}
+.pin svg { position: relative; }
+.pin[aria-pressed=true] { color: var(--on-ink); }
+.pin[aria-pressed=true]::before {
+  background: var(--ink); border-color: var(--ink);
+  box-shadow: 0 2px 8px rgb(37 37 36 / 18%);
+}
+.pin:hover::before { border-color: var(--ink); background: var(--paper-white); }
+.pin[aria-pressed=true]:hover::before { background: var(--ink); }
+.slot[data-slot=outerwear] .pin { top: -32px; left: 0; }
+.slot[data-slot=shoes] .pin { top: -32px; right: -8px; }
+@media (max-width: 899px) {
+  .slot[data-slot=shoes] .pin { right: -14px; }
+  .slot[data-slot=outerwear] .pin { top: -26px; }
 }
