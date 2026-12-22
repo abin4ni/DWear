@@ -1,5 +1,10 @@
 # DWear 版本紀錄
 
+## V0.6-D.1 · The Personal Lookbook（開發分支）
+
+- Collection 以 Lookbook 和 Grid 共用既有收藏，依日期與穩定鍵選出有效精選。
+- Look Focus 可查看單品、色票、待洗與缺件狀態，返回衣櫥或精確載入 Today。保留原收藏與日誌資料契約。
+
 ## V0.6-C.1 · The Daily Edit & Smart Styling Experience（開發分支）
 
 - Today 改為單套穿搭主視覺，提供單品聚焦、同類替換、真實色票與搭配提示。Explore more looks 最多列出三套不同候選。

@@ -175,7 +175,8 @@ export function App() {
           void star({key:favoriteKey(source,ref),source,ref,date:localDay()},saved)
         }}/>}
       {page === 'Collection' && <CollectionPage items={personal.items} source={source} change={switchTo}
-        favorites={stars} choose={choose} remove={f=>void star(f,true)} busy={saving}
+        favorites={stars} view={focus} locked={!!styling.locks.length}
+        choose={choose} remove={f=>void star(f,true)} busy={saving}
         error={personal.error} retry={personal.retry} loading={personal.loading}/>}
       {page === 'Journal' && <Journal items={personal.items} entries={personal.journal} log={personal.log}
         error={personal.error} retry={personal.retry} loading={personal.loading}/>}
