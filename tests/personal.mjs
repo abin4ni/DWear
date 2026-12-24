@@ -55,14 +55,16 @@ const selected = name => page.locator('section button[aria-pressed=true]').and(b
 const photo = () => role('img','Processed photo')
 const next = async () => {
   await photo().waitFor()
-  await click('Next')
+  if (await button('Continue to details').isVisible()) await click('Continue to details')
+  else if (await button('Make it yours').isVisible()) await click('Make it yours')
   await field('Name').waitFor()
 }
 const save = async (name, category, status='Available') => {
   await field('Name').fill(name)
   await field('Category').selectOption(category)
-  await field('Status').selectOption(status)
-  await click('Save to wardrobe')
+  if (status !== 'Available' && !(await field('Status').isVisible())) await click('More details')
+  if (await field('Status').isVisible()) await field('Status').selectOption(status)
+  await click('Add to wardrobe')
   await selected(name)
 }
 async function add(id,name,category,status) {
@@ -168,6 +170,7 @@ try {
   await page.getByText(/Could not isolate/).waitFor()
   await photo().waitFor()
   await shot('fallback')
+  await click('Open Studio Edit')
   await click('Use original')
   await photo().waitFor()
   await page.keyboard.press('Escape')
@@ -210,6 +213,7 @@ try {
   await photo().waitFor()
   assert.deepEqual(await inspect(photo()),[1280,1120,255,255])
   pass('Worker startup failure restores the unmodified image')
+  await click('Open Studio Edit')
   await click('Original')
   await shot('original')
   assert.equal((await inspect(role('img','Original photo')))[0],1600)
@@ -233,10 +237,10 @@ try {
   await field('Sleeve length').selectOption('Long')
   await shot('details')
   await inject('add')
-  await click('Save to wardrobe')
+  await click('Add to wardrobe')
   await page.getByText(/Storage is full/).waitFor()
   assert.equal((await dbState()).keys.length,0)
-  await click('Save to wardrobe')
+  await click('Add to wardrobe')
   await selected('Cocoa knit')
   const first=await dbState()
   assert.equal(first.version,2)
@@ -412,6 +416,7 @@ try {
     if (name === 'iphone') {
       await photo().waitFor()
       const [w,h] = await inspect(photo())
+      await click('Open Studio Edit')
       await click('Crop')
       await role('img','Photo to crop').evaluate(img => img.decode())
       await button('Crop left top').tap({trial:true})

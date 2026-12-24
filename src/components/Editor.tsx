@@ -59,7 +59,7 @@ export function Editor({ current, category, close, save, remove }: Props) {
 
   async function perform(deleting: boolean) {
     if (busy) return
-    if (!deleting && !current && (!photo.draft.source || !photo.draft.processed || photo.draft.processing)) return
+    if (!deleting && !current && (!photo.draft.source || !photo.draft.processed || photo.draft.processing || photo.draft.loading)) return
     setBusy(true)
     setError('')
     try {

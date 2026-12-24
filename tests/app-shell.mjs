@@ -98,6 +98,7 @@ async function editor() {
     await page.getByLabel('Photo library').setInputFiles('public/demo/'+['polo','chinos','crew','denim'][i]+'.webp')
     await photo.waitFor()
     if(i===0){
+      await click('Open Studio Edit')
       await click('Crop')
       await button('Crop left top').press('Shift+ArrowRight')
       await click('Apply crop')
@@ -107,11 +108,11 @@ async function editor() {
       await click('Close')
       await button('Discard').waitFor()
       await click('Cancel')
+      await click('Continue to details')
     }
-    await click('Next')
     await page.getByLabel('Name',{exact:true}).fill('Test '+name)
     await page.getByRole('combobox',{name:'Category',exact:true}).selectOption(i%2?'Bottoms':'Tops')
-    await click('Save to wardrobe')
+    await click('Add to wardrobe')
     await closed()
     await at(name)
     await page.getByText('Saved locally').waitFor()
@@ -366,7 +367,6 @@ async function retry(){
   await click('Add clothing')
   await page.getByLabel('Photo library').setInputFiles('public/demo/oxford.webp')
   await photo.waitFor()
-  await click('Next')
   await page.getByLabel('Name',{exact:true}).fill('Quota test')
   await page.evaluate(()=>{
     const add=IDBObjectStore.prototype.add
@@ -375,11 +375,11 @@ async function retry(){
       throw new DOMException('Test quota','QuotaExceededError')
     }
   })
-  await click('Save to wardrobe')
+  await click('Add to wardrobe')
   await page.getByText('Storage is full',{exact:false}).waitFor()
   assert.equal(await page.getByLabel('Name',{exact:true}).inputValue(),'Quota test')
   await shot('320-Retry')
-  await click('Save to wardrobe')
+  await click('Add to wardrobe')
   await closed()
   await at('Collection')
   await page.getByText('View piece').click()

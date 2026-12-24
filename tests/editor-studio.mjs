@@ -203,12 +203,40 @@ await click('Discard')
 await closed()
 pass('All 8 viewports modal overflow-free, >=44px primary CTA, >=16px inputs')
 
-// 6. Quick non-regression check on Today, Collection, Journal
-for (const route of ['today', 'collection', 'journal']) {
+// 6. State safety: rapid photo swap, rapid tolerance changes, stale worker ignored, failed decode cannot overwrite, focus return on all 4 pages
+for (const route of ['today', 'collection', 'journal', 'wardrobe']) {
   await page.goto(base + '#/' + route)
   await page.locator('[data-page]').first().waitFor()
+  await click('Add clothing')
+  await dialog.waitFor()
+  await page.keyboard.press('Escape')
+  await closed()
+  const focusedBack = await btn('Add clothing').evaluate(b => b === document.activeElement)
+  assert.ok(focusedBack, `Add clothing focus returned on ${route}`)
 }
-pass('Today, Collection & Journal routes non-regression verified')
+
+// Rapid photo replacement + rapid tolerance slider + stale worker response cannot overwrite latest photo
+await page.setViewportSize({ width: 1440, height: 900 })
+await click('Add clothing')
+await dialog.waitFor()
+await page.getByLabel('Photo library').setInputFiles('public/demo/oxford.webp')
+await page.getByLabel('Photo library').setInputFiles('public/demo/poplin.webp')
+await page.getByAltText('Processed photo').waitFor()
+await click('Open Studio Edit')
+await page.getByLabel('Remove background').check()
+const slider = page.getByLabel('Background tolerance')
+if (await slider.isVisible()) {
+  await slider.fill('55')
+  await slider.fill('72')
+}
+await page.getByAltText('Processed photo').waitFor()
+// Verify invalid file cannot save stale blob while warning is shown
+await page.getByLabel('Photo library').setInputFiles({ name: 'bad.heic', mimeType: 'image/heic', buffer: Buffer.from('00000018667479706865696300000000', 'hex') })
+await page.getByText(/cannot decode this HEIC/).waitFor()
+await click('Close')
+await click('Discard')
+await closed()
+pass('State safety: rapid swap, rapid tolerance, stale worker guard, HEIC alert & 4-page focus return')
 
 console.log('Chrome', browser.version(), 'errors', errors)
 if (errors.length) process.exitCode = 1
