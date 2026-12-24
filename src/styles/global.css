@@ -15,6 +15,7 @@ button, a { color: inherit; -webkit-tap-highlight-color: transparent; text-decor
 button { border: none; background: none; padding: 0; font: inherit; cursor: pointer; }
 button:disabled { opacity: .42; cursor: default; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+::selection { background: rgb(244 180 0 / 26%); color: var(--ink); }
 svg { flex-shrink: 0; }
 .icon, .circle, .random { display: inline-flex; align-items: center; justify-content: center; border-radius: var(--pill); transition: background .22s var(--ease), box-shadow .22s var(--ease), border-color .22s var(--ease); }
 .icon { width: 44px; height: 44px; }

@@ -1,19 +1,24 @@
 .dialog {
   border: 0; background: var(--paper); color: var(--ink); padding: 0; width: min(420px, 92vw);
-  max-height: 78dvh; border-radius: var(--radius); box-shadow: var(--overlay-shadow);
+  max-height: 78dvh; border-radius: 20px; box-shadow: var(--overlay-shadow), inset 0 1px 0 rgb(255 254 250 / 70%);
 }
-.dialog::backdrop { background: rgb(31 25 19 / 24%); backdrop-filter: blur(5px); }
+.dialog::backdrop { background: rgb(37 34 28 / 22%); backdrop-filter: blur(6px) saturate(.9); }
 .inner { padding: 20px 24px 24px; }
 .head, .entry { display: flex; align-items: center; justify-content: space-between; }
-.head h2 { font-size: 26px; letter-spacing: -.04em; }
+.head h2 { font-family: var(--font-display); font-weight: 700; font-size: 24px; letter-spacing: -.035em; }
 .inner p, .entry small { line-height: 1.55; color: var(--secondary); display: block; margin: 12px 0; }
 .entry small { margin: 0; }
-.entry { width: 100%; padding: 12px 0; gap: 14px; border-top: 1px solid var(--line); text-align: left; min-height: 50px; overflow-wrap: anywhere; }
+.entry { width: 100%; padding: 12px 0; gap: 14px; border-top: 1px solid var(--line-subtle); text-align: left; min-height: 50px; overflow-wrap: anywhere; font-size: 15px; transition: background .18s var(--ease), color .18s var(--ease); }
+.entry svg { color: var(--secondary); transition: transform .2s var(--ease), color .18s var(--ease); }
 .entry:has(img) { justify-content: flex-start; }
 .entry img { height: 55px; width: 55px; object-fit: contain; }
 @media (max-width: 450px) {
   .entry img { height: 44px; width: 35px; }
   .entry { gap: 8px; }
 }
-.entry:hover { background: var(--surface); }
-.inner input { font: inherit; color: inherit; width: 100%; margin: 14px 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.entry:hover { background: rgb(233 229 219 / 36%); }
+@media (hover: hover) {
+  .entry:hover svg { color: var(--ink); transform: translateX(2px); }
+}
+.inner input { font: inherit; color: inherit; width: 100%; margin: 14px 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper-white); transition: border-color .18s var(--ease), box-shadow .18s var(--ease); }
+.inner input:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgb(37 37 36 / 8%); }
