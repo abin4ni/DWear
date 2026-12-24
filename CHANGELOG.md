@@ -1,5 +1,11 @@
 # DWear 版本紀錄
 
+## V0.6-E.1-A · The Garment Studio（開發分支）
+
+- 新增衣物重構為 Capture → Refine → Make it yours 流程，提供預設 Quick Add（照片預覽、去背開關、Name / Category / Color 與可收合 More details）與進階 Studio Edit（Original / Crop / Result、CropBox、容差控制）。
+- Quick Add 與 Studio Edit 共用同一編輯 draft（含照片、裁切、去背與所有欄位），切換模式不重新建立 ID 或無故重跑去背。
+- Desktop ≥ 860px 採雙欄工作區（左大型預覽舞台、右表單與控制）；iPad / iPhone 採單欄 44px 觸控與 16px 輸入框。既有衣物編輯直入詳情並保留原 ID、照片與歷史快照，未修改核心圖片管線（留待 E.1-B）。
+
 ## V0.6-D.2 · The Daily Archive（開發分支）
 
 - Journal 的 Calendar、Stories 與 Insights 共用當地月份及日期。歷史縮圖、詳情與色彩使用原紀錄快照。
