@@ -3,6 +3,7 @@
 .entry:hover { color: var(--ink); }
 .entry i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 .dialog.dialog { width: min(438px,94vw); max-height: 93dvh; overscroll-behavior: contain; }
+@media (max-width: 767px) { .dialog.dialog { width: 100%; max-width: 100%; } }
 .body { padding: 17px 25px 23px; font-size: 15px; }
 .body button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 .body h3 { font-size: 15px; margin: 20px 0 10px; }

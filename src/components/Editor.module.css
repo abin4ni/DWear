@@ -7,6 +7,7 @@
 }
 .wide {
   width: min(840px, 92vw);
+  border-radius: 24px;
 }
 .inner { padding: 20px 26px 24px; }
 .titleBlock { display: grid; gap: 3px; }
@@ -191,8 +192,20 @@
   .studioFooter { display: flex; }
   .stage, .frame img { height: clamp(190px, 32vh, 290px); max-height: clamp(190px, 32vh, 290px); }
 }
+@media (max-width: 767px) {
+  .editor:not([data-confirm]) {
+    width: 100%;
+    max-width: 100%;
+    border-radius: 22px 22px 0 0;
+  }
+  .editor[data-confirm] {
+    width: min(360px, 90vw);
+    border-radius: 20px;
+  }
+  .inner { padding: 18px 20px calc(22px + env(safe-area-inset-bottom, 0px)); }
+}
 @media (max-width: 480px) {
-  .inner { padding: 14px 16px 18px; }
+  .inner { padding: 14px 16px calc(20px + env(safe-area-inset-bottom, 0px)); }
   .inner h2 { font-size: 22px; }
   .steps { gap: 10px; font-size: 11px; margin: 10px 0 14px; }
   .twoCol, .fields { gap: 10px 8px; }

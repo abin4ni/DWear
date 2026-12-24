@@ -184,6 +184,7 @@ export function Editor({ current, category, close, save, remove }: Props) {
   </form>
 
   return <dialog ref={dialog} className={panel.dialog + ' ' + styles.editor + (wide ? ' ' + styles.wide : '')}
+    data-confirm={confirm ? 'true' : undefined}
     aria-labelledby="editor-title"
     onCancel={e => { e.preventDefault(); exit() }}
     onClick={e => { if (e.target === e.currentTarget) exit() }}>
